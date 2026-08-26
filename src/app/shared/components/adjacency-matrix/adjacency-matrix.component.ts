@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,7 +16,7 @@ import { Nodo, Conexion } from '@app/models';
 
 @Component({
   selector: 'app-adjacency-matrix',
-  imports: [CommonModule, MatProgressSpinnerModule],
+  imports: [MatProgressSpinnerModule],
   templateUrl: './adjacency-matrix.component.html',
   styleUrl: './adjacency-matrix.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

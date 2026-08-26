@@ -9,7 +9,7 @@ import {
   PLATFORM_ID,
   ViewChild,
 } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { SortService, SortContext } from '@app/services/sort/sort.service';
 import { SortChartService } from '@app/services/sort/sort-chart.service';
@@ -28,12 +28,11 @@ import { SORTS_HELP_CONTENT } from './sorts-help.data';
   selector: 'app-sorts',
   standalone: true,
   imports: [
-    CommonModule,
     MatCardModule,
     HelpButtonComponent,
     SortConfigComponent,
-    SortControlsComponent,
-  ],
+    SortControlsComponent
+],
   templateUrl: './sorts.component.html',
   styleUrl: './sorts.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

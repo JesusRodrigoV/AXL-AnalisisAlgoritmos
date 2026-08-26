@@ -21,7 +21,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ReactiveFormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   selector: 'app-modal-content',
@@ -35,9 +35,8 @@ import { CommonModule } from '@angular/common';
     MatFormFieldModule,
     MatInputModule,
     MatCheckboxModule,
-    ReactiveFormsModule,
-    CommonModule,
-  ],
+    ReactiveFormsModule
+],
   templateUrl: './modal-content.component.html',
   styleUrl: './modal-content.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

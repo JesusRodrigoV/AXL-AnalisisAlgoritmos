@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatMenuModule } from '@angular/material/menu';
@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 @Component({
   selector: 'app-sort-controls',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatButtonToggleModule, MatMenuModule],
+  imports: [MatButtonModule, MatButtonToggleModule, MatMenuModule],
   templateUrl: './sort-controls.component.html',
   styleUrls: ['./sort-controls.component.scss'],
 })

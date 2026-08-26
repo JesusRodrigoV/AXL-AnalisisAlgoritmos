@@ -11,10 +11,12 @@
         min="0"
         max="100"
         required
-      />
-      <mat-error *ngIf="form.get('variable1')?.invalid && form.get('variable1')?.touched">
-        Debe estar entre 0 y 100
-      </mat-error>
+        />
+      @if (form.get('variable1')?.invalid && form.get('variable1')?.touched) {
+        <mat-error>
+          Debe estar entre 0 y 100
+        </mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="variable-input">
@@ -26,10 +28,12 @@
         min="0"
         max="100"
         required
-      />
-      <mat-error *ngIf="form.get('variable2')?.invalid && form.get('variable2')?.touched">
-        Debe estar entre 0 y 100
-      </mat-error>
+        />
+      @if (form.get('variable2')?.invalid && form.get('variable2')?.touched) {
+        <mat-error>
+          Debe estar entre 0 y 100
+        </mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="variable-input">
@@ -41,10 +45,12 @@
         min="0"
         max="100"
         required
-      />
-      <mat-error *ngIf="form.get('variable3')?.invalid && form.get('variable3')?.touched">
-        Debe estar entre 0 y 100
-      </mat-error>
+        />
+      @if (form.get('variable3')?.invalid && form.get('variable3')?.touched) {
+        <mat-error>
+          Debe estar entre 0 y 100
+        </mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="variable-input">
@@ -56,10 +62,12 @@
         min="0"
         max="100"
         required
-      />
-      <mat-error *ngIf="form.get('variable4')?.invalid && form.get('variable4')?.touched">
-        Debe estar entre 0 y 100
-      </mat-error>
+        />
+      @if (form.get('variable4')?.invalid && form.get('variable4')?.touched) {
+        <mat-error>
+          Debe estar entre 0 y 100
+        </mat-error>
+      }
     </mat-form-field>
 
     <button mat-raised-button color="primary" type="submit" [disabled]="form.invalid">

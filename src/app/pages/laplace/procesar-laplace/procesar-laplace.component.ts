@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -24,13 +24,12 @@ import katex from 'katex';
 @Component({
   selector: 'app-procesar-laplace',
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
     MatCardModule
-  ],
+],
   templateUrl: './procesar-laplace.component.html',
   styleUrl: './procesar-laplace.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

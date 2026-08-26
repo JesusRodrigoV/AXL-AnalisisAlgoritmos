@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -28,7 +28,6 @@ interface Edge {
   selector: 'app-kruskal',
   imports: [
     FormsModule,
-    CommonModule,
     HelpButtonComponent,
     MatListModule,
     MatCardModule,
@@ -37,8 +36,8 @@ interface Edge {
     MatInputModule,
     MatOptionModule,
     MatSelectModule,
-    MatSidenavModule,
-  ],
+    MatSidenavModule
+],
   templateUrl: './kruskal.component.html',
   styleUrl: './kruskal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

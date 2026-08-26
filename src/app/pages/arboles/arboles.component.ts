@@ -1,6 +1,6 @@
 import { Component, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
@@ -30,7 +30,6 @@ class Nodo {
   imports: [
     FormsModule,
     ReactiveFormsModule,
-    CommonModule,
     MatCardModule,
     MatButtonModule,
     MatInputModule,
@@ -39,8 +38,8 @@ class Nodo {
     MatSnackBarModule,
     MatTabsModule,
     MatDividerModule,
-    HelpButtonComponent,
-  ],
+    HelpButtonComponent
+],
   styleUrls: ['./arboles.component.scss'],
 })
 export default class ArbolesComponent implements AfterViewInit {

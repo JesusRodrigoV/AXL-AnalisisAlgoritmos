@@ -10,7 +10,7 @@ import {
 import { Nodo } from 'src/app/pages/johnson/models/nodo.model.jonson';
 import { Conexion } from 'src/app/pages/johnson/models/conexion.model.jonson';
 import { JohnsonAdapterService } from '@app/shared/services/johnson-adapter.service';
-import { CommonModule, NgIf } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -29,16 +29,14 @@ interface Actividad {
 @Component({
   selector: 'app-johnson-canvas',
   imports: [
-    NgIf,
-    CommonModule,
     FormsModule,
     MatCardModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatTooltipModule,
-    MatDialogModule,
-  ],
+    MatDialogModule
+],
   templateUrl: './johnson-canvas.component.html',
   styleUrls: ['./johnson-canvas.component.scss'],
 })

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, inject, OnIn
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { Conexion } from '@app/models/Conexion.model';
 import { Nodo } from '@app/models/Nodo.model';
 import { MatMenuModule } from '@angular/material/menu';
@@ -23,7 +23,6 @@ import { puntoEnNodo, puntoEnNodoOMenos, clearCanvas, drawArrowhead } from '@app
   selector: 'app-dijkstra',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     FormsModule,
     MatMenuModule,
@@ -32,8 +31,8 @@ import { puntoEnNodo, puntoEnNodoOMenos, clearCanvas, drawArrowhead } from '@app
     MatInputModule,
     MatCardModule,
     HelpButtonComponent,
-    ModalContentComponent,
-  ],
+    ModalContentComponent
+],
   templateUrl: './dijkstra.component.html',
   styleUrl: './dijkstra.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,10 +1,11 @@
-import { DOCUMENT, isPlatformBrowser, isPlatformServer } from '@angular/common';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   computed,
   inject,
   Injectable,
   PLATFORM_ID,
   signal,
+  DOCUMENT
 } from '@angular/core';
 
 export type Theme = 'light' | 'dark';

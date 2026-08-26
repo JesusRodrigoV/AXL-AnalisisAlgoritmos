@@ -14,7 +14,7 @@
             <mat-button-toggle-group
               [(ngModel)]="isMaximization"
               class="toggle-group"
-            >
+              >
               <mat-button-toggle [value]="false">
                 Minimización
               </mat-button-toggle>
@@ -29,7 +29,7 @@
             color="primary"
             class="solve-button"
             (click)="solveAssignment()"
-          >
+            >
             <i class="bx bx-calculator"></i>
             Resolver Asignación
           </button>
@@ -38,100 +38,104 @@
     </mat-card>
 
     <!-- Resultados -->
-    <mat-card *ngIf="result" class="result-card" appearance="outlined">
-      <mat-card-header>
-        <mat-card-title>
-          <i class="bx bx-trophy"></i>
-          Solución Óptima
-        </mat-card-title>
-        <mat-card-subtitle>
-          {{ isMaximization ? "Maximización" : "Minimización" }} de Costos
-        </mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="result-content">
-          <div class="total-cost-section">
-            <div class="cost-card">
-              <div class="cost-icon">
-                <i class="bx bx-dollar-circle"></i>
-              </div>
-              <div class="cost-details">
-                <span class="cost-label">Costo Total</span>
-                <span class="cost-value">{{ result.cost }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="assignment-details">
-            <h3 class="assignments-title">Asignaciones Óptimas</h3>
-            <div class="assignments-list">
-              <div
-                *ngFor="
-                  let assignment of result.assignment;
-                  let i = index;
-                  trackBy: trackByAssignment
-                "
-                class="assignment-card"
-                [style.borderLeft]="
-                  '4px solid ' + assignmentColors[i % assignmentColors.length]
-                "
-              >
-                <div class="assignment-content">
-                  <div class="assignment-nodes">
-                    <span class="node-origin">{{ getNodeName(i, true) }}</span>
-                    <i class="bx bx-right-arrow-alt"></i>
-                    <span class="node-dest">{{ getNodeName(i, false) }}</span>
-                  </div>
-                  <div class="assignment-cost" *ngIf="currentNodes.length > 0">
-                    <i class="bx bx-coin"></i>
-                    {{ getAssignmentCost(i, assignment) }}
-                  </div>
+    @if (result) {
+      <mat-card class="result-card" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>
+            <i class="bx bx-trophy"></i>
+            Solución Óptima
+          </mat-card-title>
+          <mat-card-subtitle>
+            {{ isMaximization ? "Maximización" : "Minimización" }} de Costos
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="result-content">
+            <div class="total-cost-section">
+              <div class="cost-card">
+                <div class="cost-icon">
+                  <i class="bx bx-dollar-circle"></i>
+                </div>
+                <div class="cost-details">
+                  <span class="cost-label">Costo Total</span>
+                  <span class="cost-value">{{ result.cost }}</span>
                 </div>
               </div>
             </div>
+            <div class="assignment-details">
+              <h3 class="assignments-title">Asignaciones Óptimas</h3>
+              <div class="assignments-list">
+                @for (
+                  assignment of result.assignment; track trackByAssignment(i,
+                  assignment); let i = $index) {
+                  <div
+                    class="assignment-card"
+                [style.borderLeft]="
+                  '4px solid ' + assignmentColors[i % assignmentColors.length]
+                "
+                    >
+                    <div class="assignment-content">
+                      <div class="assignment-nodes">
+                        <span class="node-origin">{{ getNodeName(i, true) }}</span>
+                        <i class="bx bx-right-arrow-alt"></i>
+                        <span class="node-dest">{{ getNodeName(i, false) }}</span>
+                      </div>
+                      @if (currentNodes.length > 0) {
+                        <div class="assignment-cost">
+                          <i class="bx bx-coin"></i>
+                          {{ getAssignmentCost(i, assignment) }}
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
           </div>
-        </div>
-      </mat-card-content>
-    </mat-card>
+        </mat-card-content>
+      </mat-card>
+    }
     <!-- Estadísticas de la matriz -->
-    <mat-card *ngIf="matrixStats" class="stats-card" appearance="outlined">
-      <mat-card-header>
-        <mat-card-title> Estadísticas de la Matriz </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="stats-grid">
-          <div class="stat-card max-value">
-            <div class="stat-icon">
-              <i class="bx bx-up-arrow"></i>
+    @if (matrixStats) {
+      <mat-card class="stats-card" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title> Estadísticas de la Matriz </mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="stats-grid">
+            <div class="stat-card max-value">
+              <div class="stat-icon">
+                <i class="bx bx-up-arrow"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Valor Máximo</span>
+                <span class="stat-value">{{ matrixStats.maxValue }}</span>
+              </div>
             </div>
-            <div class="stat-info">
-              <span class="stat-label">Valor Máximo</span>
-              <span class="stat-value">{{ matrixStats.maxValue }}</span>
+            <div class="stat-card min-value">
+              <div class="stat-icon">
+                <i class="bx bx-down-arrow"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Valor Mínimo</span>
+                <span class="stat-value">{{ matrixStats.minValue }}</span>
+              </div>
+            </div>
+            <div class="stat-card average">
+              <div class="stat-icon">
+                <i class="bx bx-bar-chart-alt-2"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Promedio</span>
+                <span class="stat-value">{{
+                  matrixStats.average | number: "1.2-2"
+                }}</span>
+              </div>
             </div>
           </div>
-          <div class="stat-card min-value">
-            <div class="stat-icon">
-              <i class="bx bx-down-arrow"></i>
-            </div>
-            <div class="stat-info">
-              <span class="stat-label">Valor Mínimo</span>
-              <span class="stat-value">{{ matrixStats.minValue }}</span>
-            </div>
-          </div>
-          <div class="stat-card average">
-            <div class="stat-icon">
-              <i class="bx bx-bar-chart-alt-2"></i>
-            </div>
-            <div class="stat-info">
-              <span class="stat-label">Promedio</span>
-              <span class="stat-value">{{
-                matrixStats.average | number: "1.2-2"
-              }}</span>
-            </div>
-          </div>
-        </div>
-      </mat-card-content>
-    </mat-card>
+        </mat-card-content>
+      </mat-card>
+    }
   </div>
 
   <div class="right-section">

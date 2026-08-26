@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -18,15 +18,14 @@ import { HelpButtonComponent } from '@app/shared/components/help-button';
 @Component({
   selector: 'app-northwest',
   imports: [
-    CommonModule,
     FormsModule,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatTableModule,
-    HelpButtonComponent,
-  ],
+    HelpButtonComponent
+],
   templateUrl: './northwest.component.html',
   styleUrls: ['./northwest.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

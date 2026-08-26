@@ -4,12 +4,12 @@ import {
   MatDialogModule,
   MatDialogRef,
 } from '@angular/material/dialog';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 
 @Component({
   selector: 'app-error-dialog',
-  imports: [CommonModule, MatButtonModule, MatDialogModule],
+  imports: [MatButtonModule, MatDialogModule],
   templateUrl: './error-dialog.component.html',
   styleUrl: './error-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -5,7 +5,7 @@ import {
   OnChanges,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatTableModule } from '@angular/material/table';
 import { MatCardModule } from '@angular/material/card';
 import { Conexion, Nodo } from '@app/models';
@@ -17,7 +17,7 @@ interface MatrizElement {
 
 @Component({
   selector: 'app-asignacion-matrix',
-  imports: [CommonModule, MatTableModule, MatCardModule],
+  imports: [MatTableModule, MatCardModule],
   templateUrl: './asignacion-matrix.component.html',
   styleUrl: './asignacion-matrix.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

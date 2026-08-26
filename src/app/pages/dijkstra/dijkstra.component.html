@@ -11,7 +11,7 @@
           (dblclick)="dobleClickCanvas($event)"
           (click)="clickCanvas($event)"
           (contextmenu)="menuContexto($event)"
-        >
+          >
         </canvas>
       </div>
     </mat-card-content>
@@ -44,9 +44,11 @@
               <mat-label>Nodo Inicio</mat-label>
               <mat-select [(ngModel)]="nodoInicio" (selectionChange)="onNodeSelectionChange()">
                 <mat-option [value]="null">Seleccionar nodo</mat-option>
-                <mat-option *ngFor="let nodo of nodos" [value]="nodo.contador">
-                  {{ nodo.nombre }}
-                </mat-option>
+                @for (nodo of nodos; track nodo) {
+                  <mat-option [value]="nodo.contador">
+                    {{ nodo.nombre }}
+                  </mat-option>
+                }
               </mat-select>
             </mat-form-field>
           </div>
@@ -56,9 +58,11 @@
               <mat-label>Nodo Fin</mat-label>
               <mat-select [(ngModel)]="nodoFin" (selectionChange)="onNodeSelectionChange()">
                 <mat-option [value]="null">Seleccionar nodo</mat-option>
-                <mat-option *ngFor="let nodo of nodos" [value]="nodo.contador">
-                  {{ nodo.nombre }}
-                </mat-option>
+                @for (nodo of nodos; track nodo) {
+                  <mat-option [value]="nodo.contador">
+                    {{ nodo.nombre }}
+                  </mat-option>
+                }
               </mat-select>
             </mat-form-field>
           </div>
