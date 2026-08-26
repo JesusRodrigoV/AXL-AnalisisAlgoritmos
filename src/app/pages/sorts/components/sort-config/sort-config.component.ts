@@ -3,6 +3,7 @@ import {
   EventEmitter,
   Input,
   Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -24,6 +25,7 @@ export type SortOrder = 'asc' | 'desc';
     MatSelectModule
 ],
   templateUrl: './sort-config.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sort-config.component.scss'],
 })
 export class SortConfigComponent {

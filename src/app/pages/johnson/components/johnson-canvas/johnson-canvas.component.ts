@@ -6,6 +6,7 @@ import {
   PLATFORM_ID,
   Inject,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Nodo } from 'src/app/pages/johnson/models/nodo.model.jonson';
 import { Conexion } from 'src/app/pages/johnson/models/conexion.model.jonson';
@@ -38,6 +39,7 @@ interface Actividad {
     MatDialogModule
 ],
   templateUrl: './johnson-canvas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./johnson-canvas.component.scss'],
 })
 export class JohnsonCanvasComponent implements OnInit {

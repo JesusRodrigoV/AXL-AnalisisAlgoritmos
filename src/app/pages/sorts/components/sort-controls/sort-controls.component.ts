@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -9,6 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
   standalone: true,
   imports: [MatButtonModule, MatButtonToggleModule, MatMenuModule],
   templateUrl: './sort-controls.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sort-controls.component.scss'],
 })
 export class SortControlsComponent {

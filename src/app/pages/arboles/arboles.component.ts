@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, ElementRef, ViewChild, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { MatCardModule } from '@angular/material/card';
@@ -40,6 +40,7 @@ class Nodo {
     MatDividerModule,
     HelpButtonComponent
 ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./arboles.component.scss'],
 })
 export default class ArbolesComponent implements AfterViewInit {
