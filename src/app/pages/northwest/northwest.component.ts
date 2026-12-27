@@ -1,19 +1,18 @@
 
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  ViewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HelpContent } from '@app/models/Help.model';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
+import { FileTransferService } from '@app/services/file-transfer';
+import { InputDialogComponent } from '@app/shared/components/input-dialog';
 
 @Component({
   selector: 'app-northwest',
@@ -24,13 +23,20 @@ import { HelpButtonComponent } from '@app/shared/components/help-button';
     MatFormFieldModule,
     MatInputModule,
     MatTableModule,
-    HelpButtonComponent
+    MatSnackBarModule,
+    HelpButtonComponent,
+    PageLayoutComponent
 ],
   templateUrl: './northwest.component.html',
   styleUrls: ['./northwest.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class NorthwestComponent {
+  private cdr = inject(ChangeDetectorRef);
+  private fileTransfer = inject(FileTransferService);
+  private dialog = inject(MatDialog);
+  private snackBar = inject(MatSnackBar);
+
   private readonly ASSETS_PATH = 'assets/help/northwest/';
   helpContent: HelpContent = {
     title: 'Método de la Esquina Noroeste',
@@ -116,8 +122,6 @@ export default class NorthwestComponent {
       this.cdr.detectChanges();
     }
   }
-
-  constructor(private cdr: ChangeDetectorRef) {}
   supply: number[] = []; //Valores de supply
   supplyN: number[] = []; //Copia de oferta para trabajar northwest
   demand: number[] = []; //Valores de demand
@@ -179,75 +183,61 @@ export default class NorthwestComponent {
     this.demandN =  [...this.demand];*/
   }
 
-  promptExportFileName() {
-    const filename = prompt(
-      '¿Con qué nombre deseas guardar el archivo?',
-      'mi-matriz.json',
-    );
-    if (filename) {
-      this.exportDataToJson(
-        filename.endsWith('.json') ? filename : `${filename}.json`,
-      );
-    }
-  }
-
-  exportDataToJson(filename: string = 'mi-matriz.json') {
-    const data = {
-      rows: this.rows,
-      cols: this.cols,
-      matrix: this.matrix,
-      supply: this.supply,
-      demand: this.demand,
-      providerNames: this.providerNames,
-      destinationNames: this.destinationNames,
-      solution: this.solution,
-      solutionNW: this.solutionNW,
-      costMatrix: this.costMatrix,
-    };
-
-    const jsonStr = JSON.stringify(data, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  @ViewChild('fileInput', { static: false }) fileInput!: ElementRef;
-
-  triggerFileInput() {
-    this.fileInput.nativeElement.click();
-  }
-
-  importDataFromJson(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const jsonData = JSON.parse(e.target?.result as string);
-        // Asegúrate de tener estos atributos definidos en tu clase
-        this.rows = jsonData.rows;
-        this.cols = jsonData.cols;
-        this.matrix = jsonData.matrix;
-        this.supply = jsonData.supply;
-        this.demand = jsonData.demand;
-        this.providerNames = jsonData.providerNames;
-        this.destinationNames = jsonData.destinationNames;
-        this.solution = jsonData.solution;
-        this.solutionNW = jsonData.solutionNW;
-        this.costMatrix = jsonData.costMatrix;
-        this.cdr.detectChanges();
-      } catch (err) {
-        console.error('Error al leer el archivo JSON', err);
-        alert('Archivo inválido');
+  async exportData() {
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Exportar matriz', label: 'Nombre del archivo (sin extensión)', defaultValue: 'mi-matriz' },
+    });
+    dialogRef.afterClosed().subscribe(async (name) => {
+      if (name !== undefined && name.trim()) {
+        await this.fileTransfer.exportJson(
+          {
+            rows: this.rows,
+            cols: this.cols,
+            matrix: this.matrix,
+            supply: this.supply,
+            demand: this.demand,
+            providerNames: this.providerNames,
+            destinationNames: this.destinationNames,
+            solution: this.solution,
+            solutionNW: this.solutionNW,
+            costMatrix: this.costMatrix,
+          },
+          name.trim(),
+        );
       }
-    };
-    reader.readAsText(file);
+    });
+  }
+
+  async importData() {
+    try {
+      const jsonData = await this.fileTransfer.importJson<{
+        rows: number;
+        cols: number;
+        matrix: number[][];
+        supply: number[];
+        demand: number[];
+        providerNames: string[];
+        destinationNames: string[];
+        solution: number[][];
+        solutionNW: number[][];
+        costMatrix: number[][];
+      }>();
+      this.rows = jsonData.rows;
+      this.cols = jsonData.cols;
+      this.matrix = jsonData.matrix;
+      this.supply = jsonData.supply;
+      this.demand = jsonData.demand;
+      this.providerNames = jsonData.providerNames;
+      this.destinationNames = jsonData.destinationNames;
+      this.solution = jsonData.solution;
+      this.solutionNW = jsonData.solutionNW;
+      this.costMatrix = jsonData.costMatrix;
+      this.cdr.detectChanges();
+    } catch (err) {
+      console.error('Error al leer el archivo JSON', err);
+      this.snackBar.open('Archivo inválido', 'Cerrar', { duration: 3000 });
+    }
   }
 
   setCostMatrix(costs: number[][]) {

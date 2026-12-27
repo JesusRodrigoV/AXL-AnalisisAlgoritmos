@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,13 +22,13 @@ import { MatInputModule } from '@angular/material/input';
   selector: 'app-procesar-datos',
   imports: [
     FormsModule,
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
     MatCardModule,
-  ],
+    DecimalPipe
+],
   templateUrl: './procesar-datos.component.html',
   styleUrl: './procesar-datos.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

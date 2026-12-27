@@ -1,4 +1,4 @@
-<div class="container">
+<app-page-layout>
   <mat-card class="main-card" appearance="outlined">
     <mat-card-header>
       <mat-card-title>Método de la Esquina Noroeste</mat-card-title>
@@ -6,25 +6,17 @@
 
     <mat-card-content>
       <div class="input-section">
-        <button mat-raised-button color="primary" (click)="triggerFileInput()">
+        <button mat-raised-button color="primary" (click)="importData()">
           <i class="bx bx-upload"></i> Importar
         </button>
 
-        <button mat-raised-button color="warn" (click)="promptExportFileName()">
+        <button mat-raised-button color="warn" (click)="exportData()">
           <i class="bx bx-download"></i> Exportar
         </button>
 
         <button mat-raised-button color="accent" (click)="clearAll()">
           <i class="bx bx-trash"></i> Limpiar
         </button>
-
-        <input
-          type="file"
-          #fileInput
-          style="display: none"
-          (change)="importDataFromJson($event)"
-          accept=".json"
-          />
       </div>
       <div class="input-section">
         <mat-form-field appearance="outline">
@@ -259,5 +251,5 @@
       }
     </mat-card-content>
   </mat-card>
-  <app-help-button [helpContent]="helpContent" />
-</div>
+  <app-help-button help-button [helpContent]="helpContent" />
+</app-page-layout>

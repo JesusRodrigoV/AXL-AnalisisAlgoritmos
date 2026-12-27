@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, AfterViewInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +10,10 @@ import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDividerModule } from '@angular/material/divider';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
+import { InputDialogComponent } from '@app/shared/components/input-dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { HelpContent } from '@app/models/Help.model';
 
 class Nodo {
@@ -38,18 +42,20 @@ class Nodo {
     MatSnackBarModule,
     MatTabsModule,
     MatDividerModule,
-    HelpButtonComponent
+    HelpButtonComponent,
+    PageLayoutComponent
 ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./arboles.component.scss'],
 })
 export default class ArbolesComponent implements AfterViewInit {
+  private snackBar = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
+
   private readonly SNACKBAR_DURATION = 3000;
   private readonly HELP_IMAGES_PATH = 'assets/help/arbol/';
-  constructor(private snackBar: MatSnackBar) {}
-  @ViewChild('canvas', { static: true })
-  canvasRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
+  readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
 
   preOrderInput = '';
   inOrderInput = '';
@@ -140,7 +146,7 @@ export default class ArbolesComponent implements AfterViewInit {
     });
   }
   drawInitialCanvas() {
-    const canvas = this.canvasRef.nativeElement;
+    const canvas = this.canvasRef().nativeElement;
     const ctx = canvas.getContext('2d');
 
     if (ctx) {
@@ -148,7 +154,7 @@ export default class ArbolesComponent implements AfterViewInit {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Llenar el fondo
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = CANVAS_COLORS.background;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Dibujar texto inicial
@@ -484,7 +490,7 @@ export default class ArbolesComponent implements AfterViewInit {
   }
 
   dibujarArbol() {
-    const canvas = this.canvasRef.nativeElement;
+    const canvas = this.canvasRef().nativeElement;
     const ctx = canvas.getContext('2d');
 
     if (!ctx) return;
@@ -492,8 +498,8 @@ export default class ArbolesComponent implements AfterViewInit {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, '#f5f7fa');
-    gradient.addColorStop(1, '#e4e9f0');
+    gradient.addColorStop(0, CANVAS_COLORS.treeBgStart);
+    gradient.addColorStop(1, CANVAS_COLORS.treeBgEnd);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -624,7 +630,7 @@ export default class ArbolesComponent implements AfterViewInit {
         hijoY - radio,
       );
 
-      ctx.strokeStyle = '#6c7583';
+      ctx.strokeStyle = CANVAS_COLORS.treeTextStroke;
       ctx.lineWidth = grosorLinea;
 
       ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
@@ -662,15 +668,15 @@ export default class ArbolesComponent implements AfterViewInit {
       y,
       radio,
     );
-    gradient.addColorStop(0, '#4dabf7');
-    gradient.addColorStop(1, '#1c7ed6');
+    gradient.addColorStop(0, CANVAS_COLORS.treeNodeStart);
+    gradient.addColorStop(1, CANVAS_COLORS.treeNodeEnd);
 
     ctx.beginPath();
     ctx.arc(x, y, radio, 0, Math.PI * 2);
     ctx.fillStyle = gradient;
     ctx.fill();
 
-    ctx.strokeStyle = '#1864ab';
+    ctx.strokeStyle = CANVAS_COLORS.treeEdge;
     ctx.lineWidth = grosorLinea;
     ctx.stroke();
 
@@ -1040,34 +1046,27 @@ export default class ArbolesComponent implements AfterViewInit {
 
       const jsonString = JSON.stringify(arbolData, null, 2);
 
-      let nombreArchivo = prompt(
-        'Nombre del archivo (sin extensión):',
-        'arbol',
-      );
+      const dialogRef = this.dialog.open(InputDialogComponent, {
+        width: '300px',
+        data: { title: 'Exportar árbol', label: 'Nombre del archivo (sin extensión)', defaultValue: 'arbol' },
+      });
+      dialogRef.afterClosed().subscribe((nombreArchivo) => {
+        if (nombreArchivo === undefined) return;
+        const name = nombreArchivo?.trim() || 'arbol';
+        const fullName = name.endsWith('.json') ? name : `${name}.json`;
 
-      if (!nombreArchivo) {
-        nombreArchivo = 'arbol';
-      }
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const linkDescarga = document.createElement('a');
+        linkDescarga.href = url;
+        linkDescarga.download = fullName;
+        document.body.appendChild(linkDescarga);
+        linkDescarga.click();
+        document.body.removeChild(linkDescarga);
+        URL.revokeObjectURL(url);
 
-      nombreArchivo += '.json';
-
-      const blob = new Blob([jsonString], { type: 'application/json' });
-
-      const url = URL.createObjectURL(blob);
-
-      const linkDescarga = document.createElement('a');
-      linkDescarga.href = url;
-      linkDescarga.download = nombreArchivo;
-
-      document.body.appendChild(linkDescarga);
-      linkDescarga.click();
-      document.body.removeChild(linkDescarga);
-
-      URL.revokeObjectURL(url);
-
-      this.mostrarExito(
-        `Árbol exportado correctamente como "${nombreArchivo}"`,
-      );
+        this.mostrarExito(`Árbol exportado correctamente como "${fullName}"`);
+      });
     } catch (error) {
       this.mostrarError(
         'Error al exportar el árbol: ' +
@@ -1077,7 +1076,7 @@ export default class ArbolesComponent implements AfterViewInit {
   }
 
   importarArbol() {
-    this.fileInput.nativeElement.click();
+    this.fileInput().nativeElement.click();
   }
 
   onFileSelected(event: Event) {
@@ -1126,7 +1125,7 @@ export default class ArbolesComponent implements AfterViewInit {
         );
       }
 
-      this.fileInput.nativeElement.value = '';
+      this.fileInput().nativeElement.value = '';
     };
 
     reader.onerror = () => {

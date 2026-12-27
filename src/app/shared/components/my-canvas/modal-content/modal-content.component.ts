@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -42,21 +42,22 @@ import { ReactiveFormsModule } from '@angular/forms';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalContentComponent {
+  private fb = inject(FormBuilder);
+  dialogRef = inject<MatDialogRef<ModalContentComponent>>(MatDialogRef);
+  data = inject<{
+    peso: number;
+    dirigido: boolean;
+    showBidirectionalOption: boolean;
+    isNode: boolean;
+}>(MAT_DIALOG_DATA);
+
   form: FormGroup;
   enviado = false;
   mostrarPesoInverso = false;
 
-  constructor(
-    private fb: FormBuilder,
-    public dialogRef: MatDialogRef<ModalContentComponent>,
-    @Inject(MAT_DIALOG_DATA)
-    public data: {
-      peso: number;
-      dirigido: boolean;
-      showBidirectionalOption: boolean;
-      isNode: boolean;
-    },
-  ) {
+  constructor() {
+    const data = this.data;
+
     this.form = this.fb.group({
       peso: [
         data.peso,

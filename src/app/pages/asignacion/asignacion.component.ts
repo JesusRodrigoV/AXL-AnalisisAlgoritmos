@@ -1,12 +1,12 @@
 import {
   Component,
   ChangeDetectorRef,
-  ViewChild,
   inject,
   ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
@@ -14,6 +14,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MyCanvasComponent } from '@app/shared/components/my-canvas';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
 import { AssignmentSolverService } from '@app/services/assignment-solver';
 import { HelpContent } from '@app/models/Help.model';
 import { Conexion, Nodo } from '@app/models';
@@ -23,7 +24,6 @@ import { AsignacionMatrixComponent } from './asignacion-matrix';
 @Component({
   selector: 'app-asignacion',
   imports: [
-    CommonModule,
     MatButtonModule,
     MyCanvasComponent,
     MatListModule,
@@ -31,15 +31,19 @@ import { AsignacionMatrixComponent } from './asignacion-matrix';
     MatButtonToggleModule,
     MatCardModule,
     HelpButtonComponent,
+    PageLayoutComponent,
     AsignacionMatrixComponent,
-  ],
+    DecimalPipe
+],
   templateUrl: './asignacion.component.html',
   styleUrls: ['./asignacion.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class AsignacionComponent {
+  private cdr = inject(ChangeDetectorRef);
+
   private isProcessing = false;
-  @ViewChild(MyCanvasComponent) canvas!: MyCanvasComponent;
+  readonly canvas = viewChild.required(MyCanvasComponent);
   private assignmentSolver = inject(AssignmentSolverService);
   private store = inject(GraphStoreService);
   currentNodes: Nodo[] = [];
@@ -81,8 +85,6 @@ export default class AsignacionComponent {
   private originalRadii = new Map<number, number>();
   private snackBar = inject(MatSnackBar);
 
-  constructor(private cdr: ChangeDetectorRef) {}
-
   solveAssignment(): void {
     try {
       if (this.isProcessing) {
@@ -113,10 +115,11 @@ export default class AsignacionComponent {
             this.highlightSolution(originNodes, destNodes);
 
             // Forzar sincronización con el canvas
-            if (this.canvas) {
+            const canvas = this.canvas();
+            if (canvas) {
               this.store.nodos.set([...this.currentNodes]);
               this.store.conexiones.set([...this.currentConections]);
-              this.canvas.render();
+              canvas.render();
             }
 
             this.cdr.detectChanges();
@@ -289,10 +292,10 @@ export default class AsignacionComponent {
       }
     });
 
-    if (this.canvas) {
+    if (this.canvas()) {
       this.store.nodos.set([...this.currentNodes]);
       requestAnimationFrame(() => {
-        this.canvas.render();
+        this.canvas().render();
         this.cdr.detectChanges();
       });
     }
@@ -371,12 +374,12 @@ export default class AsignacionComponent {
       });
     }
 
-    if (this.canvas) {
+    if (this.canvas()) {
       this.store.nodos.set([...this.currentNodes]);
       this.store.conexiones.set([...this.currentConections]);
 
       requestAnimationFrame(() => {
-        this.canvas.render();
+        this.canvas().render();
         this.cdr.detectChanges();
       });
     }

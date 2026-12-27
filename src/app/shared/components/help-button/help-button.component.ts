@@ -1,8 +1,8 @@
 import {
   Component,
-  Input,
   ChangeDetectionStrategy,
   inject,
+  input
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { HelpContent } from '@app/models/Help.model';
@@ -17,13 +17,13 @@ import { MatButtonModule } from '@angular/material/button';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpButtonComponent {
-  @Input() helpContent!: HelpContent;
+  readonly helpContent = input.required<HelpContent>();
   readonly dialog = inject(MatDialog);
 
   openHelpDialog(): void {
     this.dialog.open(HelpDialogComponent, {
       width: '700px',
-      data: this.helpContent,
+      data: this.helpContent(),
       panelClass: 'help-dialog-container',
     });
   }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MatDialogActions,
@@ -24,7 +24,8 @@ export type ExportType = 'json' | 'png';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExportModalComponent {
-  constructor(private dialogRef: MatDialogRef<ExportModalComponent>) {}
+  private dialogRef = inject<MatDialogRef<ExportModalComponent>>(MatDialogRef);
+
 
   selectFormat(format: ExportType) {
     this.dialogRef.close(format);

@@ -19,6 +19,10 @@
     padding: 0 24px;
   }
 
+  :root.dark-mode & {
+    background: linear-gradient(135deg, #1565c0 0%, #283593 100%);
+  }
+
   button[mat-button] {
     .bx-sun,
     .bx-moon {
@@ -128,8 +132,6 @@ i.bx { font-size: 1.5rem; }
     span { font-size: 14px; margin: 2px 0; }
   }
 }
-
-.navbar-spacer { height: 30px; }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-10px); }

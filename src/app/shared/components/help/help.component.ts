@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   selector: 'app-help',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './help.component.html',
   styleUrls: ['./help.component.scss'],
 })

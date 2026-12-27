@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -13,17 +13,17 @@ import { MatMenuModule } from '@angular/material/menu';
   styleUrls: ['./sort-controls.component.scss'],
 })
 export class SortControlsComponent {
-  @Input() isSorting = false;
-  @Input() isArrayEmpty = true;
-  @Input() isPaused = false;
-  @Input() speedMultiplier = 1;
+  readonly isSorting = input(false);
+  readonly isArrayEmpty = input(true);
+  readonly isPaused = input(false);
+  readonly speedMultiplier = input(1);
 
-  @Output() generate = new EventEmitter<void>();
-  @Output() sort = new EventEmitter<void>();
-  @Output() clear = new EventEmitter<void>();
-  @Output() importFile = new EventEmitter<File>();
-  @Output() exportFile = new EventEmitter<'json' | 'txt'>();
-  @Output() speedChange = new EventEmitter<number>();
+  readonly generate = output<void>();
+  readonly sort = output<void>();
+  readonly clear = output<void>();
+  readonly importFile = output<File>();
+  readonly exportFile = output<'json' | 'txt'>();
+  readonly speedChange = output<number>();
 
   onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;

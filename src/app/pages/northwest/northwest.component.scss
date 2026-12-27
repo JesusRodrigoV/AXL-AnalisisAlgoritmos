@@ -1,20 +1,16 @@
 @use '../../../styles/shared' as *;
 
-.container {
-  @include page-container;
+.main-card {
+  padding: 20px;
+  @include mat-card-header-margin(20px);
+}
 
-  .main-card {
-    padding: 20px;
-    @include mat-card-header-margin(20px);
-  }
+.input-section {
+  @include flex-group(20px);
+  margin-bottom: 20px;
 
-  .input-section {
-    @include flex-group(20px);
-    margin-bottom: 20px;
-
-    mat-form-field {
-      width: 200px;
-    }
+  mat-form-field {
+    width: 200px;
   }
 }
 

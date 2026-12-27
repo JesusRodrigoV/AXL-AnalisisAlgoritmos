@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Benefits } from '../home.component';
 
 
@@ -10,5 +10,5 @@ import { Benefits } from '../home.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BenefitComponent {
-  @Input() benefit!: Benefits;
+  readonly benefit = input.required<Benefits>();
 }

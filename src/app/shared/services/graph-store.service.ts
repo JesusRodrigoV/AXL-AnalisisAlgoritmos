@@ -1,6 +1,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Nodo } from '@app/models/Nodo.model';
 import { Conexion } from '@app/models/Conexion.model';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
 import { UndoRedoService } from '@app/services/undo-redo/undo-redo.service';
 import { puntoEnNodo } from './graph-geometry';
 
@@ -24,7 +25,7 @@ export class GraphStoreService {
     this.saveSnapshot();
   }
 
-  addNodoAt(x: number, y: number, radio: number, color: string = '#2196f3', nombre?: string): Nodo {
+  addNodoAt(x: number, y: number, radio: number, color: string = CANVAS_COLORS.node, nombre?: string): Nodo {
     const contador = this.contador() + 1;
     const nodo = new Nodo(x, y, radio, contador, false, nombre ?? `Nodo ${contador}`, 0, color);
     this.addNodo(nodo);
@@ -182,7 +183,7 @@ export class GraphStoreService {
           n.selected ?? n._selected ?? false,
           n.nombre ?? n._nombre ?? String.fromCharCode(65 + idx),
           n.valor ?? n.peso ?? n._valor ?? n._peso ?? 0,
-          n.color ?? n._color ?? '#2196f3',
+          n.color ?? n._color ?? CANVAS_COLORS.node,
         ));
       });
     }
@@ -198,7 +199,7 @@ export class GraphStoreService {
             c.peso ?? c._peso ?? 0,
             c.dirigido ?? c._dirigido ?? false,
           );
-          conn.color = c.color ?? c._color ?? '#666';
+          conn.color = c.color ?? c._color ?? CANVAS_COLORS.edge;
           loadedConexiones.push(conn);
         }
       });

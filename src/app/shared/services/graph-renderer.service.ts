@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Nodo } from '@app/models/Nodo.model';
 import { Conexion } from '@app/models/Conexion.model';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
 import { drawArrowhead } from './graph-geometry';
 
 export interface NodeColorResolver {
@@ -89,13 +90,13 @@ export class GraphRenderer {
       ctx.lineTo(endX, endY);
     }
 
-    ctx.strokeStyle = conexion.color || '#666';
+    ctx.strokeStyle = conexion.color || CANVAS_COLORS.edge;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     if (conexion.dirigido) {
       const angle = Math.atan2(dy, dx);
-      drawArrowhead(ctx, endX, endY, angle, 10, Math.PI / 6, '#666');
+      drawArrowhead(ctx, endX, endY, angle, 10, Math.PI / 6, CANVAS_COLORS.edge);
     }
 
     this.drawWeightLabel(ctx, midX, midY, conexion.peso);
@@ -121,7 +122,7 @@ export class GraphRenderer {
     ctx.beginPath();
     ctx.moveTo(startX, startY);
     ctx.lineTo(endX, endY);
-    ctx.strokeStyle = conexion.color || '#666';
+    ctx.strokeStyle = conexion.color || CANVAS_COLORS.edge;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -129,7 +130,7 @@ export class GraphRenderer {
       const distanciaFlecha = hasta.radio + 2;
       const arrowX = endX - distanciaFlecha * Math.cos(angle);
       const arrowY = endY - distanciaFlecha * Math.sin(angle);
-      drawArrowhead(ctx, arrowX, arrowY, angle, 20, Math.PI / 6, conexion.color || '#666');
+      drawArrowhead(ctx, arrowX, arrowY, angle, 20, Math.PI / 6, conexion.color || CANVAS_COLORS.edge);
     }
 
     const midX = (startX + endX) / 2 + offsetY * 0.6;
@@ -152,7 +153,7 @@ export class GraphRenderer {
     ctx.scale(1, 0.5);
     ctx.arc(0, 0, radio, 0, Math.PI * 2);
     ctx.restore();
-    ctx.strokeStyle = '#666';
+    ctx.strokeStyle = CANVAS_COLORS.edge;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -173,7 +174,7 @@ export class GraphRenderer {
         arrowX - headLen * Math.cos(tangentAngle + Math.PI / 6),
         arrowY + headLen * Math.sin(tangentAngle + Math.PI / 6),
       );
-      ctx.strokeStyle = '#666';
+      ctx.strokeStyle = CANVAS_COLORS.edge;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -194,11 +195,11 @@ export class GraphRenderer {
       ctx.arc(nodo.x, nodo.y, nodo.radio, 0, Math.PI * 2);
       ctx.fillStyle = resolveColor(nodo);
       ctx.fill();
-      ctx.strokeStyle = '#000000';
+      ctx.strokeStyle = CANVAS_COLORS.text;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.font = font;
-      ctx.fillStyle = 'black';
+      ctx.fillStyle = CANVAS_COLORS.text;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
@@ -216,10 +217,10 @@ export class GraphRenderer {
     peso: number,
   ): void {
     const label = (peso ?? 0).toString();
-    ctx.fillStyle = 'white';
+    ctx.fillStyle = CANVAS_COLORS.background;
     ctx.fillRect(x - 10, y - 10, 20, 20);
     ctx.font = '12px Arial';
-    ctx.fillStyle = 'black';
+    ctx.fillStyle = CANVAS_COLORS.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x, y);

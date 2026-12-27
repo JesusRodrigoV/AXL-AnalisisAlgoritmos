@@ -6,7 +6,7 @@ import {
   ElementRef,
   inject,
   signal,
-  ViewChild,
+  viewChild
 } from '@angular/core';
 import {
   FormGroup,
@@ -37,7 +37,7 @@ import katex from 'katex';
 export class ProcesarLaplaceComponent {
  private http = inject(HttpClient);
 
-  @ViewChild('katexContainer') katexContainer!: ElementRef;
+  readonly katexContainer = viewChild.required<ElementRef>('katexContainer');
 
   laplaceForm = new FormGroup({
     formula: new FormControl('exp(-a*t)*sin(w*t)', [
@@ -54,10 +54,11 @@ export class ProcesarLaplaceComponent {
   error = signal<string | null>(null);
 
   renderKatex(latex: string) {
-    if (!this.katexContainer) return;
+    const katexContainer = this.katexContainer();
+    if (!katexContainer) return;
     
     try {
-      katex.render(latex, this.katexContainer.nativeElement, {
+      katex.render(latex, katexContainer.nativeElement, {
         throwOnError: false,
         displayMode: true
       });

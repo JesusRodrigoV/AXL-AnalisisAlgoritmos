@@ -1,16 +1,10 @@
-import {
-  Component,
-  OnInit,
-  ViewChild,
-  ElementRef,
-  PLATFORM_ID,
-  Inject,
-  inject,
-  ChangeDetectionStrategy
-} from '@angular/core';
+import { Component, OnInit, ElementRef, PLATFORM_ID, inject, ChangeDetectionStrategy, viewChild } from '@angular/core';
 import { Nodo } from 'src/app/pages/johnson/models/nodo.model.jonson';
 import { Conexion } from 'src/app/pages/johnson/models/conexion.model.jonson';
 import { JohnsonAdapterService } from '@app/shared/services/johnson-adapter.service';
+import { FileTransferService } from '@app/services/file-transfer';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
+import { InputDialogComponent } from '@app/shared/components/input-dialog';
 
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -19,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ErrorDialogComponent } from '../error-dialog';
 
 interface Actividad {
@@ -36,13 +31,19 @@ interface Actividad {
     MatFormFieldModule,
     MatInputModule,
     MatTooltipModule,
-    MatDialogModule
+    MatDialogModule,
+    MatSnackBarModule,
 ],
   templateUrl: './johnson-canvas.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./johnson-canvas.component.scss'],
 })
 export class JohnsonCanvasComponent implements OnInit {
+  private platformId = inject<Object>(PLATFORM_ID);
+  private dialog = inject(MatDialog);
+  private fileTransfer = inject(FileTransferService);
+  private snackBar = inject(MatSnackBar);
+
   hayGrafo = false;
   private scale = 1;
   private offsetX = 0;
@@ -59,22 +60,21 @@ export class JohnsonCanvasComponent implements OnInit {
   // Colores para la ruta crítica y nodos
   private readonly COLORS = {
     NODE: {
-      FILL: '#ffffff',
-      STROKE: '#2196F3',
-      TEXT: '#000000',
-      CRITICAL: '#ff4081',
-      REGULAR: '#2196F3',
+      FILL: CANVAS_COLORS.background,
+      STROKE: CANVAS_COLORS.node,
+      TEXT: CANVAS_COLORS.text,
+      CRITICAL: CANVAS_COLORS.critical,
+      REGULAR: CANVAS_COLORS.johnsonRegular,
     },
     EDGE: {
-      CRITICAL: '#ff4081',
-      REGULAR: '#2196F3',
-      TEXT: '#4CAF50',
-      HOVER: '#FF9800',
+      CRITICAL: CANVAS_COLORS.critical,
+      REGULAR: CANVAS_COLORS.johnsonRegular,
+      TEXT: CANVAS_COLORS.johnsonCriticalText,
+      HOVER: CANVAS_COLORS.hover,
     },
   };
 
-  @ViewChild('johnsonCanvas', { static: true })
-  canvasRef!: ElementRef<HTMLCanvasElement>;
+  readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('johnsonCanvas');
   private ctx!: CanvasRenderingContext2D;
 
   actividades: Actividad[] = [{ nombre: '', secuencia: '', peso: 0 }]; // Lista de actividades
@@ -84,19 +84,14 @@ export class JohnsonCanvasComponent implements OnInit {
 
   private adapter = inject(JohnsonAdapterService);
 
-  constructor(
-    @Inject(PLATFORM_ID) private platformId: Object,
-    private dialog: MatDialog,
-  ) {}
-
   ngOnInit(): void {
-    if (typeof window !== 'undefined' && this.canvasRef?.nativeElement) {
+    if (typeof window !== 'undefined' && this.canvasRef()?.nativeElement) {
       setTimeout(() => this.inicializarCanvas(), 0);
     }
   }
 
   private inicializarCanvas(): void {
-    const canvas = this.canvasRef.nativeElement;
+    const canvas = this.canvasRef().nativeElement;
     const context = canvas.getContext('2d');
     if (!context) return;
 
@@ -129,7 +124,7 @@ export class JohnsonCanvasComponent implements OnInit {
       });
     } catch (error) {
       console.error('Error al mostrar el diálogo:', error);
-      alert(mensaje); // Fallback en caso de error
+      this.snackBar.open(mensaje, 'Cerrar', { duration: 4000 });
     }
   }
 
@@ -190,12 +185,12 @@ export class JohnsonCanvasComponent implements OnInit {
   }
 
   private ajustarTamanoCanvas(): void {
-    const container = this.canvasRef.nativeElement.parentElement;
+    const container = this.canvasRef().nativeElement.parentElement;
     if (container) {
       this.canvasWidth = container.clientWidth;
       this.canvasHeight = container.clientHeight;
-      this.canvasRef.nativeElement.width = this.canvasWidth;
-      this.canvasRef.nativeElement.height = this.canvasHeight;
+      this.canvasRef().nativeElement.width = this.canvasWidth;
+      this.canvasRef().nativeElement.height = this.canvasHeight;
     }
   }
 
@@ -1004,8 +999,8 @@ export class JohnsonCanvasComponent implements OnInit {
     this.ctx.clearRect(
       0,
       0,
-      this.canvasRef.nativeElement.width,
-      this.canvasRef.nativeElement.height,
+      this.canvasRef().nativeElement.width,
+      this.canvasRef().nativeElement.height,
     );
   }
 
@@ -1042,110 +1037,93 @@ export class JohnsonCanvasComponent implements OnInit {
     return !isNaN(valor) && valor >= 0;
   }
 
-  exportarGrafo(): void {
-    const datos = {
-      actividades: this.actividades,
-      nodos: this.nodos.map((nodo) => ({
-        id: nodo.id,
-        x: nodo.x,
-        y: nodo.y,
-        label: nodo.label,
-        tiempoInicio: nodo.tiempoInicio,
-        tiempoFin: nodo.tiempoFin,
-      })),
-      conexiones: this.conexiones.map((conexion) => ({
-        origen: conexion.origen.id,
-        destino: conexion.destino.id,
-        peso: conexion.peso,
-        holgura: conexion.holgura,
-        rutaCritica: conexion.rutaCritica,
-      })),
-    };
-
-    const jsonString = JSON.stringify(datos, null, 2);
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'grafo-johnson.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-  }
-
-  importarGrafo(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e: ProgressEvent<FileReader>) => {
-      try {
-        const datos = JSON.parse(e.target?.result as string);
-
-        // Limpiar el estado actual
-        this.limpiarTodo();
-
-        // Importar actividades
-        this.actividades = datos.actividades;
-
-        // Importar nodos
-        this.nodos = datos.nodos.map((nodoData: any) => {
-          const nodo = new Nodo(
-            nodoData.id,
-            nodoData.x,
-            nodoData.y,
-            nodoData.label,
-          );
-          nodo.tiempoInicio = nodoData.tiempoInicio;
-          nodo.tiempoFin = nodoData.tiempoFin;
-          return nodo;
-        });
-
-        // Importar conexiones
-        this.conexiones = datos.conexiones.map((conexionData: any) => {
-          const origen = this.nodos.find((n) => n.id === conexionData.origen)!;
-          const destino = this.nodos.find(
-            (n) => n.id === conexionData.destino,
-          )!;
-          const conexion = new Conexion(origen, destino, conexionData.peso);
-          conexion.holgura = conexionData.holgura;
-          conexion.rutaCritica = conexionData.rutaCritica;
-          return conexion;
-        });
-
-        this.hayGrafo = true;
-        this.adapter.pushToStore(this.nodos, this.conexiones);
-        this.adapter.saveSnapshot();
-
-        if (!this.ctx) {
-          setTimeout(() => {
-            this.inicializarCanvas();
-            setTimeout(() => {
-              this.dibujarGrafo();
-            }, 100);
-          }, 0);
-        } else {
-          this.dibujarGrafo();
-        }
-      } catch (error) {
-        console.error('Error al importar el archivo:', error);
-        alert(
-          'Error al importar el archivo. Asegúrate de que sea un archivo JSON válido.',
+  async exportarGrafo(): Promise<void> {
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Exportar grafo', label: 'Nombre del archivo (sin extensión)', defaultValue: 'grafo-johnson' },
+    });
+    dialogRef.afterClosed().subscribe(async (name) => {
+      if (name !== undefined && name.trim()) {
+        await this.fileTransfer.exportJson(
+          {
+            actividades: this.actividades,
+            nodos: this.nodos.map((nodo) => ({
+              id: nodo.id,
+              x: nodo.x,
+              y: nodo.y,
+              label: nodo.label,
+              tiempoInicio: nodo.tiempoInicio,
+              tiempoFin: nodo.tiempoFin,
+            })),
+            conexiones: this.conexiones.map((conexion) => ({
+              origen: conexion.origen.id,
+              destino: conexion.destino.id,
+              peso: conexion.peso,
+              holgura: conexion.holgura,
+              rutaCritica: conexion.rutaCritica,
+            })),
+          },
+          name.trim(),
         );
-      } finally {
-        input.value = '';
       }
-    };
-    reader.readAsText(file);
+    });
   }
 
-  triggerFileInput(): void {
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = '.json';
-    fileInput.onchange = (e) => this.importarGrafo(e);
-    fileInput.click();
+  async importarGrafo(): Promise<void> {
+    try {
+      const datos = await this.fileTransfer.importJson<{
+        actividades: Actividad[];
+        nodos: any[];
+        conexiones: any[];
+      }>();
+
+      this.limpiarTodo();
+      this.actividades = datos.actividades;
+
+      this.nodos = datos.nodos.map((nodoData: any) => {
+        const nodo = new Nodo(
+          nodoData.id,
+          nodoData.x,
+          nodoData.y,
+          nodoData.label,
+        );
+        nodo.tiempoInicio = nodoData.tiempoInicio;
+        nodo.tiempoFin = nodoData.tiempoFin;
+        return nodo;
+      });
+
+      this.conexiones = datos.conexiones.map((conexionData: any) => {
+        const origen = this.nodos.find((n) => n.id === conexionData.origen)!;
+        const destino = this.nodos.find(
+          (n) => n.id === conexionData.destino,
+        )!;
+        const conexion = new Conexion(origen, destino, conexionData.peso);
+        conexion.holgura = conexionData.holgura;
+        conexion.rutaCritica = conexionData.rutaCritica;
+        return conexion;
+      });
+
+      this.hayGrafo = true;
+      this.adapter.pushToStore(this.nodos, this.conexiones);
+      this.adapter.saveSnapshot();
+
+      if (!this.ctx) {
+        setTimeout(() => {
+          this.inicializarCanvas();
+          setTimeout(() => {
+            this.dibujarGrafo();
+          }, 100);
+        }, 0);
+      } else {
+        this.dibujarGrafo();
+      }
+    } catch (error) {
+      console.error('Error al importar el archivo:', error);
+      this.snackBar.open(
+        'Error al importar el archivo. Asegúrate de que sea un archivo JSON válido.',
+        'Cerrar',
+        { duration: 4000 },
+      );
+    }
   }
 }

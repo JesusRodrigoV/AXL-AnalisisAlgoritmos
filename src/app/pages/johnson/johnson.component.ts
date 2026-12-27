@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { HelpContent } from '@app/models/Help.model';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
 import { JohnsonCanvasComponent } from 'src/app/pages/johnson/components/johnson-canvas';
 
 @Component({
   selector: 'app-johnson',
-  imports: [JohnsonCanvasComponent, HelpButtonComponent],
+  imports: [JohnsonCanvasComponent, HelpButtonComponent, PageLayoutComponent],
   templateUrl: './johnson.component.html',
   styleUrl: './johnson.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

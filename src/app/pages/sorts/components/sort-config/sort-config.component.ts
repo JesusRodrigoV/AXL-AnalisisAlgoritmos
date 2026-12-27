@@ -1,9 +1,8 @@
 import {
   Component,
-  EventEmitter,
-  Input,
-  Output,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -29,25 +28,25 @@ export type SortOrder = 'asc' | 'desc';
   styleUrls: ['./sort-config.component.scss'],
 })
 export class SortConfigComponent {
-  @Input() selectedAlgorithm: SortAlgorithm = 'selection';
-  @Input() arraySize = 20;
-  @Input() minValue = 1;
-  @Input() maxValue = 100;
-  @Input() hValue = 10;
-  @Input() sortOrder: SortOrder = 'asc';
-  @Input() inputMode: InputMode = 'auto';
-  @Input() manualInput = '';
-  @Input() isSorting = false;
+  readonly selectedAlgorithm = input<SortAlgorithm>('selection');
+  readonly arraySize = input(20);
+  readonly minValue = input(1);
+  readonly maxValue = input(100);
+  readonly hValue = input(10);
+  readonly sortOrder = input<SortOrder>('asc');
+  readonly inputMode = input<InputMode>('auto');
+  readonly manualInput = input('');
+  readonly isSorting = input(false);
 
-  @Output() selectedAlgorithmChange = new EventEmitter<SortAlgorithm>();
-  @Output() arraySizeChange = new EventEmitter<number>();
-  @Output() minValueChange = new EventEmitter<number>();
-  @Output() maxValueChange = new EventEmitter<number>();
-  @Output() hValueChange = new EventEmitter<number>();
-  @Output() sortOrderChange = new EventEmitter<SortOrder>();
-  @Output() inputModeChange = new EventEmitter<InputMode>();
-  @Output() manualInputChange = new EventEmitter<string>();
-  @Output() validationError = new EventEmitter<string>();
+  readonly selectedAlgorithmChange = output<SortAlgorithm>();
+  readonly arraySizeChange = output<number>();
+  readonly minValueChange = output<number>();
+  readonly maxValueChange = output<number>();
+  readonly hValueChange = output<number>();
+  readonly sortOrderChange = output<SortOrder>();
+  readonly inputModeChange = output<InputMode>();
+  readonly manualInputChange = output<string>();
+  readonly validationError = output<string>();
 
   sortOptions = [
     { value: 'asc', label: 'Menor a Mayor' },
@@ -87,12 +86,12 @@ export class SortConfigComponent {
   }
 
   validate(): boolean {
-    if (this.minValue >= this.maxValue) {
+    if (this.minValue() >= this.maxValue()) {
       this.validationError.emit('El valor mínimo debe ser menor que el valor máximo');
       return false;
     }
-    if (this.selectedAlgorithm === 'shell') {
-      if (this.hValue <= 0 || this.hValue > this.arraySize) {
+    if (this.selectedAlgorithm() === 'shell') {
+      if (this.hValue() <= 0 || this.hValue() > this.arraySize()) {
         this.validationError.emit('El valor de h debe ser mayor a 0 y menor o igual al tamaño del array');
         return false;
       }
@@ -101,12 +100,13 @@ export class SortConfigComponent {
   }
 
   parseManualValues(): number[] | null {
-    if (!this.manualInput.trim()) {
+    const manualInput = this.manualInput();
+    if (!manualInput.trim()) {
       this.validationError.emit('Por favor ingrese valores');
       return null;
     }
 
-    const values = this.manualInput
+    const values = manualInput
       .split(',')
       .map((val) => val.trim())
       .filter((val) => val !== '');

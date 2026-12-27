@@ -4,7 +4,7 @@
       mat-raised-button
       color="accent"
       (click)="generate.emit()"
-      [disabled]="isSorting"
+      [disabled]="isSorting()"
     >
       Generar Array
     </button>
@@ -13,16 +13,16 @@
       mat-raised-button
       color="primary"
       (click)="sort.emit()"
-      [disabled]="isSorting && !isPaused"
+      [disabled]="isSorting() && !isPaused()"
     >
-      {{ !isSorting ? 'Ordenar' : isPaused ? 'Continuar' : 'Ordenando...' }}
+      {{ !isSorting() ? 'Ordenar' : isPaused() ? 'Continuar' : 'Ordenando...' }}
     </button>
 
     <button
       mat-raised-button
       color="warn"
       (click)="clear.emit()"
-      [disabled]="isArrayEmpty"
+      [disabled]="isArrayEmpty()"
     >
       Limpiar
     </button>
@@ -40,7 +40,7 @@
         mat-raised-button
         color="primary"
         (click)="fileInput.click()"
-        [disabled]="isSorting"
+        [disabled]="isSorting()"
       >
         Importar
       </button>
@@ -49,7 +49,7 @@
         mat-raised-button
         color="primary"
         [matMenuTriggerFor]="exportMenu"
-        [disabled]="isSorting || isArrayEmpty"
+        [disabled]="isSorting() || isArrayEmpty()"
       >
         Exportar
       </button>
@@ -68,7 +68,7 @@
   <div class="speed-control">
     <span class="speed-label">Velocidad:</span>
     <mat-button-toggle-group
-      [value]="speedMultiplier"
+      [value]="speedMultiplier()"
       (change)="onSpeedChange($event.value)"
       class="speed-toggle"
     >

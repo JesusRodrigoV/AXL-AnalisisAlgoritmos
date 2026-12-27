@@ -1,4 +1,4 @@
-<div class="container">
+<app-page-layout [fluid]="true">
   <div class="layout">
     <!-- Panel de Control (Izquierda) -->
     <mat-card class="control-panel" appearance="outlined">
@@ -86,7 +86,7 @@
           </mat-tab>
         </mat-tab-group>
 
-        <mat-divider class="margin-y"></mat-divider>
+        <mat-divider class="margin-y" />
 
         <!-- Acciones Generales -->
         <div class="actions">
@@ -121,6 +121,6 @@
     accept=".json"
     (change)="onFileSelected($event)"
   />
-</div>
 
-<app-help-button [helpContent]="helpContent" />
+  <app-help-button help-button [helpContent]="helpContent" />
+</app-page-layout>

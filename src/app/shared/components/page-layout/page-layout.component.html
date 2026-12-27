@@ -1,0 +1,6 @@
+<div class="page-layout" [class.page-layout--fullscreen]="fullscreen()">
+  <div class="page-layout__content" [class.page-layout__content--fluid]="fluid()">
+    <ng-content />
+  </div>
+  <ng-content select="[help-button]" />
+</div>

@@ -2,14 +2,10 @@
 
 // ─── Layout ──────────────────────────────────────────────────────
 
-.container {
+.page-content {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   gap: 1rem;
-  padding: 1rem;
-  background-color: var(--axl-bg-secondary);
-  background-image: linear-gradient(to bottom right, var(--axl-bg-secondary) 0%, var(--axl-accent-light) 100%);
 
   @media (min-width: 1024px) {
     flex-direction: row;

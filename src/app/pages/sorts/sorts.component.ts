@@ -1,20 +1,14 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  Inject,
-  OnDestroy,
-  OnInit,
-  PLATFORM_ID,
-  ViewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, inject, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { SortService, SortContext } from '@app/services/sort/sort.service';
 import { SortChartService } from '@app/services/sort/sort-chart.service';
 import { ArrayFileService } from '@app/services/sort/array-file.service';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
+import { InputDialogComponent } from '@app/shared/components/input-dialog';
 import {
   SortConfigComponent,
   SortAlgorithm,
@@ -29,7 +23,9 @@ import { SORTS_HELP_CONTENT } from './sorts-help.data';
   standalone: true,
   imports: [
     MatCardModule,
+    MatSnackBarModule,
     HelpButtonComponent,
+    PageLayoutComponent,
     SortConfigComponent,
     SortControlsComponent
 ],
@@ -38,7 +34,15 @@ import { SORTS_HELP_CONTENT } from './sorts-help.data';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SortsComponent implements OnInit, OnDestroy {
-  @ViewChild('chartContainer') chartContainer!: ElementRef;
+  private sortService = inject(SortService);
+  private chartService = inject(SortChartService);
+  private fileService = inject(ArrayFileService);
+  private platformId = inject<Object>(PLATFORM_ID);
+  private cdr = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
+  private snackBar = inject(MatSnackBar);
+
+  readonly chartContainer = viewChild.required<ElementRef>('chartContainer');
 
   helpContent = SORTS_HELP_CONTENT;
 
@@ -64,19 +68,11 @@ export default class SortsComponent implements OnInit, OnDestroy {
   private rafId = 0;
   private pendingStep: { arr: number[]; i: number; j: number } | null = null;
 
-  constructor(
-    private sortService: SortService,
-    private chartService: SortChartService,
-    private fileService: ArrayFileService,
-    @Inject(PLATFORM_ID) private platformId: Object,
-    private cdr: ChangeDetectorRef,
-  ) {}
-
   ngOnInit() {}
 
   ngAfterViewInit() {
     if (isPlatformBrowser(this.platformId)) {
-      this.chartService.initChart(this.chartContainer.nativeElement);
+      this.chartService.initChart(this.chartContainer().nativeElement);
     }
   }
 
@@ -109,7 +105,7 @@ export default class SortsComponent implements OnInit, OnDestroy {
   onSpeedChange(speed: number) { this.speedMultiplier = speed; }
 
   onValidationError(msg: string) {
-    alert(msg);
+    this.snackBar.open(msg, 'Cerrar', { duration: 3000 });
   }
 
   // --- Array generation ---
@@ -137,7 +133,7 @@ export default class SortsComponent implements OnInit, OnDestroy {
 
   private parseManualValues(): number[] | null {
     if (!this.manualInput.trim()) {
-      alert('Por favor ingrese valores');
+      this.snackBar.open('Por favor ingrese valores', 'Cerrar', { duration: 3000 });
       return null;
     }
     const numbers = this.manualInput
@@ -146,7 +142,7 @@ export default class SortsComponent implements OnInit, OnDestroy {
       .filter(Boolean)
       .map(Number);
     if (numbers.some(isNaN)) {
-      alert('Todos los valores deben ser números válidos');
+      this.snackBar.open('Todos los valores deben ser números válidos', 'Cerrar', { duration: 3000 });
       return null;
     }
     return numbers;
@@ -156,7 +152,7 @@ export default class SortsComponent implements OnInit, OnDestroy {
 
   async startSort() {
     if (this.arrayData.length === 0) {
-      alert('Primero genera un array');
+      this.snackBar.open('Primero genera un array', 'Cerrar', { duration: 3000 });
       return;
     }
 
@@ -305,15 +301,21 @@ export default class SortsComponent implements OnInit, OnDestroy {
       );
       this.cdr.detectChanges();
     } catch (error) {
-      alert('Error al leer el archivo: ' + (error as Error).message);
+      this.snackBar.open('Error al leer el archivo: ' + (error as Error).message, 'Cerrar', { duration: 4000 });
     }
   }
 
   exportFile(format: 'json' | 'txt') {
     if (!this.arrayData.length) return;
-    const name = prompt('Ingrese el nombre para el archivo (sin extensión):');
-    if (!name) return;
-    this.fileService.exportToFile(this.arrayData, format, name);
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Exportar arreglo', label: 'Nombre del archivo (sin extensión)', defaultValue: 'arreglo' },
+    });
+    dialogRef.afterClosed().subscribe((name) => {
+      if (name !== undefined && name.trim()) {
+        this.fileService.exportToFile(this.arrayData, format, name.trim());
+      }
+    });
   }
 
   ngOnDestroy() {

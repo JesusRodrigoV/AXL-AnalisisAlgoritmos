@@ -8,6 +8,10 @@
 .hero {
   @include hero-section;
 
+  :root.dark-mode & {
+    background: linear-gradient(135deg, #1565c0 0%, #283593 100%);
+  }
+
   .hero-content {
     z-index: 1;
     padding: 2rem;

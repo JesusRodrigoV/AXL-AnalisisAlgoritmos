@@ -1,5 +1,5 @@
 .is-invalid {
-  border-color: #dc3545;
+  border-color: var(--axl-error, #dc3545);
 }
 
 mat-form-field {
@@ -7,7 +7,7 @@ mat-form-field {
 }
 
 .mat-mdc-form-field-error {
-  color: #dc3545;
+  color: var(--axl-error, #dc3545);
   font-size: 12px;
   margin-top: 4px;
 }

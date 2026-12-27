@@ -3,14 +3,14 @@
     <table>
       <tr>
         <th></th>
-        @for (nodo of nodos; track nodo.nombre) {
+        @for (nodo of nodos(); track nodo.nombre) {
           <th class="nodo-nombre">{{ nodo.nombre }}</th>
         }
         <th class="suma-columna-fila">Suma Fila</th>
       </tr>
       @for (fila of matriz; track $index; let i = $index) {
         <tr>
-          <th class="nodo-nombre">{{ nodos[i].nombre }}</th>
+          <th class="nodo-nombre">{{ nodos()[i].nombre }}</th>
           @for (celda of fila; track $index) {
             <td>{{ celda }}</td>
           }
@@ -30,7 +30,7 @@
   </div>
 } @placeholder {
   <div class="matrix-placeholder">
-    <mat-spinner diameter="40"></mat-spinner>
+    <mat-spinner diameter="40" />
     <p>Cargando matriz...</p>
   </div>
 } @error {

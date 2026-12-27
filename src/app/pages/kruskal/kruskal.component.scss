@@ -1,20 +1,28 @@
 @use '../../../styles/shared' as *;
 
-.kruskal-container {
-  height: 100vh;
-  width: 100%;
-  background-color: var(--axl-bg-primary);
-  color: var(--axl-text-primary);
-}
-
-.sidenav-container { height: 100%; }
-
-.controls-sidenav {
+.page-sidebar {
   width: 30%;
-  background-color: var(--axl-bg-primary);
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   @include scrollbar-custom;
+
+  @media (max-width: 1023px) {
+    width: 100%;
+  }
+}
+
+.page-main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+
+  @media (max-width: 1023px) {
+    width: 100%;
+    min-height: 400px;
+  }
 }
 
 .controls-card {
@@ -25,14 +33,6 @@
     margin-bottom: 8px;
     color: var(--axl-text-secondary);
   }
-}
-
-.canvas-content {
-  @include flex-group(0, nowrap);
-  justify-content: center;
-  align-items: center;
-  background-color: var(--axl-bg-primary);
-  padding: 16px;
 }
 
 .canvas-card {

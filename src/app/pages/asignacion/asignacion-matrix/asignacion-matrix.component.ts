@@ -1,9 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  Input,
   OnChanges,
   SimpleChanges,
+  input
 } from '@angular/core';
 
 import { MatTableModule } from '@angular/material/table';
@@ -23,8 +23,8 @@ interface MatrizElement {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AsignacionMatrixComponent implements OnChanges {
-  @Input() nodos: Nodo[] = [];
-  @Input() conexiones: Conexion[] = [];
+  readonly nodos = input<Nodo[]>([]);
+  readonly conexiones = input<Conexion[]>([]);
 
   nodosOrigen: Nodo[] = [];
   nodosDestino: Nodo[] = [];
@@ -38,8 +38,8 @@ export class AsignacionMatrixComponent implements OnChanges {
   }
 
   private actualizarMatriz(): void {
-    this.nodosOrigen = this.nodos.filter((nodo) => nodo.esOrigen);
-    this.nodosDestino = this.nodos.filter((nodo) => !nodo.esOrigen);
+    this.nodosOrigen = this.nodos().filter((nodo) => nodo.esOrigen);
+    this.nodosDestino = this.nodos().filter((nodo) => !nodo.esOrigen);
 
     // Configurar columnas dinámicas
     this.displayedColumns = [
@@ -61,7 +61,7 @@ export class AsignacionMatrixComponent implements OnChanges {
   }
 
   getConexionPeso(origen: Nodo, destino: Nodo): number | null {
-    const conexion = this.conexiones.find(
+    const conexion = this.conexiones().find(
       (c) => c.desde === origen.contador && c.hasta === destino.contador,
     );
     return conexion?.peso ?? null;

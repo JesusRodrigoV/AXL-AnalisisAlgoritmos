@@ -1,9 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
   inject,
-  Output,
+  output
 } from '@angular/core';
 import { ButtonComponent } from './button';
 import { MatDialog } from '@angular/material/dialog';
@@ -28,10 +27,13 @@ interface Button {
 })
 export class ButtonBarComponent {
   protected isCompressed = false;
-  @Output() modeToggled = new EventEmitter<{ id: string; active: boolean }>();
-  @Output() exportar = new EventEmitter<void>();
-  @Output() importar = new EventEmitter<void>();
-  @Output() limpiar = new EventEmitter<void>();
+  readonly modeToggled = output<{
+    id: string;
+    active: boolean;
+}>();
+  readonly exportar = output<void>();
+  readonly importar = output<void>();
+  readonly limpiar = output<void>();
   readonly dialog = inject(MatDialog);
   protected buttons: Button[] = [
     /*{

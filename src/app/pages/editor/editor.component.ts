@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { HelpContent } from '@app/models/Help.model';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
 import { MyCanvasComponent } from '@app/shared/components/my-canvas';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
 
 @Component({
   selector: 'app-editor',
-  imports: [MyCanvasComponent, HelpButtonComponent],
+  imports: [MyCanvasComponent, HelpButtonComponent, PageLayoutComponent],
   templateUrl: './editor.component.html',
   styleUrl: './editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

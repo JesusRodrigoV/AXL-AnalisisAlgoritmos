@@ -3,22 +3,24 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  EventEmitter,
   HostListener,
   inject,
-  Input,
-  Output,
-  ViewChild,
+  input,
+  output,
+  viewChild
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ModalContentComponent } from './modal-content';
+import { InputDialogComponent } from '../input-dialog';
 import { ButtonBarComponent } from '../button-bar';
 import { FormsModule } from '@angular/forms';
 import { Conexion, Nodo } from '@app/models';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
 import { MatMenu, MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { ColorService } from '@app/services/color';
-import { ExportImportService } from '@app/services/export-import';
+import { FileTransferService } from '@app/services/file-transfer';
 import { GraphStoreService } from '@app/shared/services/graph-store.service';
 import { GraphRenderer } from '@app/shared/services/graph-renderer.service';
 import { ExportModalComponent } from '../export-modal';
@@ -36,6 +38,7 @@ import {
     ButtonBarComponent,
     FormsModule,
     MatMenuModule,
+    MatSnackBarModule,
   ],
   templateUrl: './my-canvas.component.html',
   styleUrl: './my-canvas.component.scss',
@@ -44,33 +47,29 @@ import {
 export class MyCanvasComponent {
   private cdr: ChangeDetectorRef = inject(ChangeDetectorRef);
   private colorService: ColorService = inject(ColorService);
-  private exportImportService: ExportImportService =
-    inject(ExportImportService);
+  private fileTransfer = inject(FileTransferService);
   readonly store = inject(GraphStoreService);
   private renderer = inject(GraphRenderer);
+  private snackBar = inject(MatSnackBar);
 
   canvasWidth: number = 0;
   canvasHeight: number = 0;
 
-  @Input() forceDirected: boolean = false; // Para forzar conexiones dirigidas
+  readonly forceDirected = input<boolean>(false); // Para forzar conexiones dirigidas
 
-  @ViewChild('canvasMenu') canvasMenu!: MatMenu;
-  @ViewChild('nodeMenu') nodeMenu!: MatMenu;
-  @ViewChild('connectionMenu') connectionMenu!: MatMenu;
-  @ViewChild('menuTrigger') menuTrigger!: MatMenuTrigger;
+  readonly canvasMenu = viewChild.required<MatMenu>('canvasMenu');
+  readonly nodeMenu = viewChild.required<MatMenu>('nodeMenu');
+  readonly connectionMenu = viewChild.required<MatMenu>('connectionMenu');
+  readonly menuTrigger = viewChild.required<MatMenuTrigger>('menuTrigger');
   menuPosition = { x: '0', y: '0' };
   selectedElement: {
     type: 'node' | 'connection' | 'canvas';
     data: any;
   } | null = null;
 
-  @ViewChild('myCanvas', { static: true })
-  canvas!: ElementRef<HTMLCanvasElement>;
+  readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('myCanvas');
 
-  @ViewChild('canvasContainer', { static: true })
-  canvasContainer!: ElementRef;
-  @ViewChild('fileInput', { static: false })
-  fileInput!: ElementRef<HTMLInputElement>;
+  readonly canvasContainer = viewChild.required<ElementRef>('canvasContainer');
   readonly dialog = inject(MatDialog);
   modes: { [key: string]: boolean } = {
     move: false,
@@ -83,13 +82,13 @@ export class MyCanvasComponent {
   arcoDirigido = false;
   peso = 0;
   mostrarModal = false;
-  colorFondo: string = '#ffffff';
+  colorFondo: string = CANVAS_COLORS.background;
   private readonly NODO_RADIO_BASE: number = 30; // Radio base fijo para los nodos
   private radio: number = this.NODO_RADIO_BASE; // Radio actual que se usará para dibujar
 
-  @Output() actualizarMatriz = new EventEmitter<void>();
-  @Output() nodosActualizados = new EventEmitter<Nodo[]>();
-  @Output() conexionActualizada = new EventEmitter<Conexion[]>();
+  readonly actualizarMatriz = output<void>();
+  readonly nodosActualizados = output<Nodo[]>();
+  readonly conexionActualizada = output<Conexion[]>();
 
   // Maneja el cambio de modo de la herramienta seleccionada
   onModeToggled(event: { id: string; active: boolean }) {
@@ -100,7 +99,7 @@ export class MyCanvasComponent {
     this.modes[event.id] = event.active;
     this.store.limpiarSeleccion();
 
-    const ctx = this.canvas.nativeElement?.getContext('2d');
+    const ctx = this.canvas().nativeElement?.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
     }
@@ -149,14 +148,14 @@ export class MyCanvasComponent {
     }
 
     if (result.desde === result.hasta && result.desde !== 0) {
-      alert('No se puede conectar un nodo consigo mismo');
+      this.snackBar.open('No se puede conectar un nodo consigo mismo', 'Cerrar', { duration: 3000 });
       this.limpiarSeleccion();
       this.dibujarNodo(ctx);
       return;
     }
 
     if (!result.ready && result.desde !== 0) {
-      alert('Ya existe una conexión entre estos nodos');
+      this.snackBar.open('Ya existe una conexión entre estos nodos', 'Cerrar', { duration: 3000 });
       this.limpiarSeleccion();
       this.dibujarNodo(ctx);
       return;
@@ -257,7 +256,7 @@ export class MyCanvasComponent {
         desde,
         hasta,
         datos.peso,
-        this.forceDirected ? true : datos.dirigido,
+        this.forceDirected() ? true : datos.dirigido,
       );
       this.store.addConexion(nuevaConexion);
 
@@ -281,7 +280,7 @@ export class MyCanvasComponent {
     this.store.limpiarSeleccion();
     this.mostrarModal = false;
 
-    const ctx = this.canvas.nativeElement?.getContext('2d');
+    const ctx = this.canvas().nativeElement?.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
     }
@@ -297,7 +296,7 @@ export class MyCanvasComponent {
     this.renderer.clearAndFill(ctx, ctx.canvas, this.colorFondo);
     this.renderer.drawConnections(ctx, this.store.conexiones(), this.store.nodos(), 'curve');
     this.renderer.drawNodes(ctx, this.store.nodos(), (nodo) =>
-      nodo.selected ? '#ff9800' : nodo.color
+      nodo.selected ? CANVAS_COLORS.nodeSelected : nodo.color
     );
 
     if (this.store.nodos().length > 0) {
@@ -311,11 +310,11 @@ export class MyCanvasComponent {
   // Cambia el color de fondo del canvas
   cambiarColorFondo(): void {
     this.colorService.cambiarColorFondo(
-      this.canvas.nativeElement,
+      this.canvas().nativeElement,
       this.colorFondo,
       (color: string) => {
         this.colorFondo = color;
-        const ctx = this.canvas.nativeElement.getContext('2d');
+        const ctx = this.canvas().nativeElement.getContext('2d');
         if (ctx) {
           this.dibujarNodo(ctx);
         }
@@ -328,7 +327,7 @@ export class MyCanvasComponent {
   cambiarColorNodo(): void {
     if (this.selectedElement?.type === 'node') {
       this.colorService.cambiarColorNodo(this.selectedElement.data, () => {
-        const ctx = this.canvas.nativeElement.getContext('2d');
+        const ctx = this.canvas().nativeElement.getContext('2d');
         if (ctx) {
           this.dibujarNodo(ctx);
         }
@@ -345,8 +344,8 @@ export class MyCanvasComponent {
       width: '200px',
       data: {
         peso: this.peso,
-        dirigido: this.forceDirected ? true : this.arcoDirigido,
-        showDirectedOption: !this.forceDirected, // Ocultar opción si está forzado
+        dirigido: this.forceDirected() ? true : this.arcoDirigido,
+        showDirectedOption: !this.forceDirected(), // Ocultar opción si está forzado
       },
     });
 
@@ -369,61 +368,53 @@ export class MyCanvasComponent {
     });
 
     dialogRef.afterClosed().subscribe(async (result: 'json' | 'png') => {
-      if (result === 'json') {
-        await this.exportImportService.exportToJSON(
-          this.store.nodos(),
-          this.store.conexiones(),
-        );
-      } else if (result === 'png') {
-        await this.exportImportService.exportToPNG(this.canvas.nativeElement);
-      }
-    });
-  }
-
-  // Activa el selector de archivos para importar un grafo
-  seleccionarArchivo() {
-    this.fileInput.nativeElement.click();
-  }
-
-  // Procesa el archivo seleccionado y carga el grafo
-  async onFileSelected(event: any) {
-    Object.keys(this.modes).forEach((key) => {
-      this.modes[key] = false;
-    });
-    this.limpiarCanvas();
-
-    const file = event.target.files[0];
-    if (file) {
-      try {
-        const raw = await new Promise<any>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (e) => resolve(JSON.parse(e.target?.result as string));
-          reader.onerror = () => reject(new Error('Error al leer el archivo'));
-          reader.readAsText(file);
+      if (result === 'json' || result === 'png') {
+        const ext = result === 'json' ? 'json' : 'png';
+        const nameDialog = this.dialog.open(InputDialogComponent, {
+          width: '300px',
+          data: { title: 'Exportar grafo', label: 'Nombre del archivo (sin extensión)', defaultValue: 'grafo' },
         });
-
-        this.store.importFromJSON(raw, this.radio);
-
-        if (this.forceDirected) {
-          this.store.conexiones().forEach(c => c.dirigido = true);
-        }
-
-        this.actualizarMatriz.emit();
-        setTimeout(() => {
-          this.dibujar();
-          this.actualizarMatriz.emit();
-          this.cdr.detectChanges();
-        }, 10);
-      } catch (error) {
-        console.error('Error al procesar el archivo:', error);
+        nameDialog.afterClosed().subscribe(async (name) => {
+          if (name !== undefined && name.trim()) {
+            if (result === 'json') {
+              await this.fileTransfer.exportJson(
+                { nodos: this.store.nodos(), conexiones: this.store.conexiones() },
+                `${name.trim()}.${ext}`,
+              );
+            } else {
+              await this.fileTransfer.exportPng(this.canvas().nativeElement, `${name.trim()}.${ext}`);
+            }
+          }
+        });
       }
+    });
+  }
+
+  async importar(): Promise<void> {
+    try {
+      const raw = await this.fileTransfer.importJson();
+      this.limpiarCanvas();
+      this.store.importFromJSON(raw, this.radio);
+
+      if (this.forceDirected()) {
+        this.store.conexiones().forEach(c => c.dirigido = true);
+      }
+
+      this.actualizarMatriz.emit();
+      setTimeout(() => {
+        this.dibujar();
+        this.actualizarMatriz.emit();
+        this.cdr.detectChanges();
+      }, 10);
+    } catch (error) {
+      console.error('Error al importar:', error);
     }
   }
 
   // Dibuja el grafo completo en el canvas
   dibujar(): void {
     this.actualizarMatriz.emit();
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (!ctx || this.store.nodos().length === 0) {
       return;
     }
@@ -473,29 +464,35 @@ export class MyCanvasComponent {
       }
     }
 
-    if (this.menuTrigger) {
-      this.menuTrigger.menuData = { selectedElement: this.selectedElement };
+    const menuTrigger = this.menuTrigger();
+    if (menuTrigger) {
+      menuTrigger.menuData = { selectedElement: this.selectedElement };
       this.menuPosition = {
         x: `${event.clientX}px`,
         y: `${event.clientY}px`,
       };
-      this.menuTrigger.openMenu();
+      menuTrigger.openMenu();
     }
   }
   // Permite editar el nombre de un nodo seleccionado
   editarNombre(): void {
     if (this.selectedElement?.type === 'node') {
       const nodo = this.selectedElement.data;
-      const nuevoNombre = prompt('Ingrese el nuevo nombre:', nodo.nombre);
-      if (nuevoNombre !== null) {
-        nodo.nombre = nuevoNombre;
-        const ctx = this.canvas.nativeElement.getContext('2d');
-        if (ctx) {
-          this.dibujarNodo(ctx);
+      const dialogRef = this.dialog.open(InputDialogComponent, {
+        width: '300px',
+        data: { title: 'Editar nodo', label: 'Nombre del nodo', defaultValue: nodo.nombre },
+      });
+      dialogRef.afterClosed().subscribe(nuevoNombre => {
+        if (nuevoNombre !== undefined) {
+          nodo.nombre = nuevoNombre;
+          const ctx = this.canvas().nativeElement.getContext('2d');
+          if (ctx) {
+            this.dibujarNodo(ctx);
+          }
+          this.actualizarMatriz.emit();
+          this.store.saveSnapshot();
         }
-        this.actualizarMatriz.emit();
-        this.store.saveSnapshot();
-      }
+      });
     }
   }
 
@@ -504,7 +501,7 @@ export class MyCanvasComponent {
     if (this.selectedElement?.type === 'node') {
       const nodo = this.selectedElement.data;
       this.store.removeNodo(nodo.contador);
-      const ctx = this.canvas.nativeElement.getContext('2d');
+      const ctx = this.canvas().nativeElement.getContext('2d');
       if (ctx) {
         this.dibujarNodo(ctx);
       }
@@ -516,23 +513,25 @@ export class MyCanvasComponent {
   editarPeso(): void {
     if (this.selectedElement?.type === 'connection') {
       const conexion = this.selectedElement.data;
-      const nuevoPeso = prompt(
-        'Ingrese el nuevo peso:',
-        conexion.peso?.toString(),
-      );
-      if (nuevoPeso !== null) {
-        if (isNaN(Number(nuevoPeso))) {
-          alert('Ingrese un numero valido');
-          return;
+      const dialogRef = this.dialog.open(InputDialogComponent, {
+        width: '300px',
+        data: { title: 'Editar peso', label: 'Peso de la conexión', defaultValue: conexion.peso?.toString() },
+      });
+      dialogRef.afterClosed().subscribe(nuevoPeso => {
+        if (nuevoPeso !== undefined) {
+          if (isNaN(Number(nuevoPeso))) {
+            this.snackBar.open('Ingrese un numero valido', 'Cerrar', { duration: 3000 });
+            return;
+          }
+          conexion.peso = Number(nuevoPeso);
+          const ctx = this.canvas().nativeElement.getContext('2d');
+          if (ctx) {
+            this.dibujarNodo(ctx);
+          }
         }
-        conexion.peso = Number(nuevoPeso);
-        const ctx = this.canvas.nativeElement.getContext('2d');
-        if (ctx) {
-          this.dibujarNodo(ctx);
-        }
-      }
-      this.actualizarMatriz.emit();
-      this.store.saveSnapshot();
+        this.actualizarMatriz.emit();
+        this.store.saveSnapshot();
+      });
     }
   }
 
@@ -541,7 +540,7 @@ export class MyCanvasComponent {
     if (this.selectedElement?.type === 'connection') {
       const conexion = this.selectedElement.data;
       conexion.dirigido = !conexion.dirigido;
-      const ctx = this.canvas.nativeElement.getContext('2d');
+      const ctx = this.canvas().nativeElement.getContext('2d');
       if (ctx) {
         this.dibujarNodo(ctx);
       }
@@ -555,7 +554,7 @@ export class MyCanvasComponent {
     if (this.selectedElement?.type === 'connection') {
       const conexion = this.selectedElement.data;
       this.store.removeConexion(conexion.desde, conexion.hasta);
-      const ctx = this.canvas.nativeElement.getContext('2d');
+      const ctx = this.canvas().nativeElement.getContext('2d');
       if (ctx) {
         this.dibujarNodo(ctx);
       }
@@ -566,14 +565,14 @@ export class MyCanvasComponent {
   limpiarCanvas() {
     this.store.clear();
 
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (ctx) {
       ctx.fillStyle = this.colorFondo;
       ctx.fillRect(
         0,
         0,
-        this.canvas.nativeElement.width,
-        this.canvas.nativeElement.height,
+        this.canvas().nativeElement.width,
+        this.canvas().nativeElement.height,
       );
     }
 
@@ -584,7 +583,7 @@ export class MyCanvasComponent {
 
   undo(): void {
     this.store.undo();
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
     }
@@ -593,7 +592,7 @@ export class MyCanvasComponent {
 
   redo(): void {
     this.store.redo();
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
     }
@@ -601,7 +600,7 @@ export class MyCanvasComponent {
   }
 
   render(): void {
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
     }
@@ -609,15 +608,16 @@ export class MyCanvasComponent {
 
   // Actualiza el tamaño del canvas cuando el contenedor cambia de tamaño
   private updateCanvasSize(): void {
-    if (!this.canvasContainer) return;
+    const canvasContainer = this.canvasContainer();
+    if (!canvasContainer) return;
 
-    const container = this.canvasContainer.nativeElement;
+    const container = canvasContainer.nativeElement;
     const rect = container.getBoundingClientRect();
 
     this.canvasWidth = rect.width;
     this.canvasHeight = rect.height;
 
-    const canvas = this.canvas.nativeElement;
+    const canvas = this.canvas().nativeElement;
     canvas.width = this.canvasWidth;
     canvas.height = this.canvasHeight;
 

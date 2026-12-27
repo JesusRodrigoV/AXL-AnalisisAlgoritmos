@@ -38,8 +38,8 @@
 
 .help-prompt {
   position: relative;
-  background: #323232;
-  color: white;
+  background: var(--axl-bg-overlay, #323232);
+  color: var(--axl-text-inverse, white);
   padding: 8px 16px;
   border-radius: 4px;
   font-size: 14px;
@@ -59,7 +59,7 @@
     bottom: -8px;
     border-width: 8px 8px 0 8px;
     border-style: solid;
-    border-color: #323232 transparent transparent transparent;
+    border-color: var(--axl-bg-overlay, #323232) transparent transparent transparent;
     left: auto;
     transform: none;
   }

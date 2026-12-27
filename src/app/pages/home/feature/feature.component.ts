@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,5 +18,5 @@ import { RouteCard } from '../home.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FeatureComponent {
-  @Input() feature!: RouteCard;
+  readonly feature = input.required<RouteCard>();
 }

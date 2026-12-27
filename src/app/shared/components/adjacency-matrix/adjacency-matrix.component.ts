@@ -1,16 +1,5 @@
 
-import {
-  ChangeDetectionStrategy,
-  Component,
-  Input,
-  OnChanges,
-  SimpleChanges,
-  ChangeDetectorRef,
-  AfterViewInit,
-  ElementRef,
-  ViewChild,
-  EventEmitter,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, ChangeDetectorRef, AfterViewInit, ElementRef, EventEmitter, inject, input, viewChild } from '@angular/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Nodo, Conexion } from '@app/models';
 
@@ -22,19 +11,20 @@ import { Nodo, Conexion } from '@app/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdjacencyMatrixComponent implements AfterViewInit, OnChanges {
-  @Input() nodos: Nodo[] = [];
-  @Input() conexiones: Conexion[] = [];
-  @ViewChild('myCanvas') canvas: ElementRef<HTMLCanvasElement> | undefined;
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly nodos = input<Nodo[]>([]);
+  readonly conexiones = input<Conexion[]>([]);
+  readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('myCanvas');
   matriz: number[][] = [];
   filaSumas: number[] = [];
   columnaSumas: number[] = [];
-  @Input() actualizarMatriz$: EventEmitter<void> | undefined;
-
-  constructor(private cdr: ChangeDetectorRef) {}
+  readonly actualizarMatriz$ = input<EventEmitter<void>>();
 
   ngOnInit(): void {
-    if (this.actualizarMatriz$) {
-      this.actualizarMatriz$.subscribe(() => {
+    const actualizarMatriz$ = this.actualizarMatriz$();
+    if (actualizarMatriz$) {
+      actualizarMatriz$.subscribe(() => {
         this.onActualizarMatriz();
         this.generarMatriz();
         this.dibujarMatriz();
@@ -59,7 +49,7 @@ export class AdjacencyMatrixComponent implements AfterViewInit, OnChanges {
   }
 
   generarMatriz(): void {
-    const n = this.nodos.length;
+    const n = this.nodos().length;
     if (n === 0) {
       this.matriz = [];
       this.filaSumas = [];
@@ -71,9 +61,9 @@ export class AdjacencyMatrixComponent implements AfterViewInit, OnChanges {
     this.filaSumas = Array(n).fill(0);
     this.columnaSumas = Array(n).fill(0);
 
-    this.conexiones.forEach((conexion) => {
-      const i = this.nodos.findIndex((n) => n.contador === conexion.desde);
-      const j = this.nodos.findIndex((n) => n.contador === conexion.hasta);
+    this.conexiones().forEach((conexion) => {
+      const i = this.nodos().findIndex((n) => n.contador === conexion.desde);
+      const j = this.nodos().findIndex((n) => n.contador === conexion.hasta);
       if (i !== -1 && j !== -1) {
         const peso = conexion.peso || 0;
         this.matriz[i][j] = peso;
@@ -90,15 +80,16 @@ export class AdjacencyMatrixComponent implements AfterViewInit, OnChanges {
   }
 
   dibujarMatriz(): void {
-    if (this.canvas && this.canvas.nativeElement) {
-      const ctx = this.canvas.nativeElement.getContext('2d');
+    const canvas = this.canvas();
+    if (canvas && canvas.nativeElement) {
+      const ctx = canvas.nativeElement.getContext('2d');
       if (ctx && this.matriz.length > 0) {
         const cellSize = 40;
         ctx.clearRect(
           0,
           0,
-          this.canvas.nativeElement.width,
-          this.canvas.nativeElement.height,
+          canvas.nativeElement.width,
+          canvas.nativeElement.height,
         );
 
         for (let i = 0; i < this.matriz.length; i++) {

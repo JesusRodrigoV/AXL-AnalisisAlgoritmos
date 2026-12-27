@@ -1,19 +1,40 @@
 @use '../../../styles/shared' as *;
 
-.container {
-  @include page-container;
-  min-height: 100vh;
+.page-sidebar {
+  width: 350px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  overflow-y: auto;
+  @include scrollbar-custom;
+
+  @media (max-width: 1023px) {
+    width: 100%;
+  }
 }
 
-.canvas-card mat-card-content {
-  padding: 0;
+.page-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+
+  @media (max-width: 1023px) {
+    width: 100%;
+    min-height: 400px;
+  }
+}
+
+.canvas-card {
+  height: 100%;
+
+  mat-card-content {
+    padding: 0;
+    height: 100%;
+  }
 }
 
 .canvas-container {
-  height: 500px;
+  height: 100%;
+  min-height: 400px;
   position: relative;
   overflow: hidden;
   background-color: var(--axl-canvas-bg);
@@ -48,12 +69,6 @@
 }
 
 @include mat-form-field-full-width;
-
-app-adjacency-matrix {
-  margin-top: 20px;
-  padding-bottom: 20px;
-  overflow-x: auto;
-}
 
 .modo-activo {
   border: 2px solid var(--axl-accent) !important;

@@ -1,5 +1,6 @@
-<div class="container">
-  <div class="left-section">
+<app-page-layout [fluid]="true">
+  <div class="page-content">
+    <div class="left-section">
     <mat-card class="control-card" appearance="outlined">
       <mat-card-header>
         <mat-card-title>
@@ -142,20 +143,19 @@
     <div class="canvas-section">
       <mat-card class="canvas-card" appearance="outlined">
         <mat-card-content>
-          <app-my-canvas
-            [forceDirected]="true"
+          <app-my-canvas [forceDirected]="true"
             (nodosActualizados)="onNodosActual($event)"
             (conexionActualizada)="onConectionActual($event)"
-          ></app-my-canvas>
+           />
         </mat-card-content>
       </mat-card>
     </div>
 
-    <app-asignacion-matrix
-      [nodos]="currentNodes"
+    <app-asignacion-matrix [nodos]="currentNodes"
       [conexiones]="currentConections"
-    ></app-asignacion-matrix>
+     />
   </div>
 
-  <app-help-button [helpContent]="helpContent"></app-help-button>
-</div>
+  </div>
+  <app-help-button help-button [helpContent]="helpContent" />
+</app-page-layout>

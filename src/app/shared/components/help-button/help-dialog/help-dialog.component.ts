@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  Inject,
-  SecurityContext,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, SecurityContext, inject } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -40,13 +35,13 @@ import { SafeUrlPipe } from '../Pipes/safe-url.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpDialogComponent {
+  dialogRef = inject<MatDialogRef<HelpDialogComponent>>(MatDialogRef);
+  data = inject<HelpContent>(MAT_DIALOG_DATA);
+  private sanitizer = inject(DomSanitizer);
+
   showImagePreview = false;
   selectedImage: string | null = null;
-  constructor(
-    public dialogRef: MatDialogRef<HelpDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: HelpContent,
-    private sanitizer: DomSanitizer,
-  ) {
+  constructor() {
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && this.showImagePreview) {
         this.closeImagePreview();

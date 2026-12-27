@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ColorService {
-  private defaultBackgroundColor: string = '#ffffff';
-  private defaultNodeColor: string = '#ffff00';
+  private defaultBackgroundColor: string = CANVAS_COLORS.background;
+  private defaultNodeColor: string = CANVAS_COLORS.nodeSelected;
 
   cambiarColorFondo(
     canvas: HTMLCanvasElement,

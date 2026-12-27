@@ -1,3 +1,5 @@
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
+
 export class Conexion {
   private _desde: number;
   private _hasta: number;
@@ -12,7 +14,7 @@ export class Conexion {
     this._hasta = hasta;
     this._peso = peso;
     this._dirigido = dirigido;
-    this._color = '#666';
+    this._color = CANVAS_COLORS.edge;
   }
 
   toJSON() {

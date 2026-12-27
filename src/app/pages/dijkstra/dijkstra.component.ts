@@ -1,22 +1,26 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, inject, OnInit, AfterViewInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, AfterViewInit, OnDestroy, ChangeDetectorRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 
 import { Conexion } from '@app/models/Conexion.model';
 import { Nodo } from '@app/models/Nodo.model';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
 import { ColorService } from '@app/services/color';
-import { ExportImportService } from '@app/services/export-import';
+import { FileTransferService } from '@app/services/file-transfer';
 import { GraphStoreService } from '@app/shared/services/graph-store.service';
 import { GraphRenderer } from '@app/shared/services/graph-renderer.service';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
 import { HelpContent } from '@app/models/Help.model';
 import { ModalContentComponent } from '@app/shared/components/my-canvas/modal-content';
+import { InputDialogComponent } from '@app/shared/components/input-dialog';
 import { puntoEnNodo, puntoEnNodoOMenos, clearCanvas, drawArrowhead } from '@app/shared/services/graph-geometry';
 
 @Component({
@@ -30,32 +34,29 @@ import { puntoEnNodo, puntoEnNodoOMenos, clearCanvas, drawArrowhead } from '@app
     MatFormFieldModule,
     MatInputModule,
     MatCardModule,
+    MatSnackBarModule,
     HelpButtonComponent,
-    ModalContentComponent
-],
+    PageLayoutComponent,
+    ],
   templateUrl: './dijkstra.component.html',
   styleUrl: './dijkstra.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestroy {
   private colorService: ColorService = inject(ColorService);
-  private exportImportService: ExportImportService = inject(ExportImportService);
+  private fileTransfer = inject(FileTransferService);
   private store = inject(GraphStoreService);
   private renderer = inject(GraphRenderer);
   private cdr: ChangeDetectorRef = inject(ChangeDetectorRef);
+  private snackBar = inject(MatSnackBar);
 
   canvasWidth: number = 0;
   canvasHeight: number = 0;
   private resizeObserver!: ResizeObserver;
 
-  @ViewChild('myCanvas', { static: true })
-  canvas!: ElementRef<HTMLCanvasElement>;
+  readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('myCanvas');
 
-  @ViewChild('canvasContainer', { static: true })
-  canvasContainer!: ElementRef;
-
-  @ViewChild('fileInput', { static: false })
-  fileInput!: ElementRef<HTMLInputElement>;
+  readonly canvasContainer = viewChild.required<ElementRef>('canvasContainer');
 
   readonly dialog = inject(MatDialog);
   modes: { [key: string]: boolean } = {
@@ -71,7 +72,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
   get nodos() { return this.store.nodos(); }
   peso = 0;
   mostrarModal = false;
-  colorFondo: string = '#ffffff';
+  colorFondo: string = CANVAS_COLORS.background;
   private readonly NODO_RADIO_BASE: number = 30;
   private radio: number = this.NODO_RADIO_BASE;
 
@@ -136,10 +137,10 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
   constructor() {
     this.resizeObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
-        if (entry.target === this.canvasContainer.nativeElement) {
+        if (entry.target === this.canvasContainer().nativeElement) {
           this.canvasWidth = entry.contentRect.width;
           this.canvasHeight = entry.contentRect.height;
-          const ctx = this.canvas.nativeElement.getContext('2d');
+          const ctx = this.canvas().nativeElement.getContext('2d');
           if (ctx) {
             this.dibujarNodo(ctx);
           }
@@ -155,8 +156,9 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   ngAfterViewInit() {
-    if (this.canvasContainer) {
-      this.resizeObserver.observe(this.canvasContainer.nativeElement);
+    const canvasContainer = this.canvasContainer();
+    if (canvasContainer) {
+      this.resizeObserver.observe(canvasContainer.nativeElement);
     }
   }
 
@@ -180,105 +182,34 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   async exportar() {
-    try {
-      const estado = {
-        nodos: this.store.nodos(),
-        conexiones: this.store.conexiones()
-      };
-      
-      // Crear el contenido del archivo
-      const contenido = JSON.stringify(estado, null, 2);
-      const blob = new Blob([contenido], { type: 'application/json' });
-      
-      // Verificar si el navegador soporta la API de File System Access
-      if ('showSaveFilePicker' in window) {
-        try {
-          // @ts-ignore - TypeScript no tiene definiciones para esta API experimental
-          const handle = await window.showSaveFilePicker({
-            suggestedName: 'grafo-dijkstra.json',
-            types: [{
-              description: 'Archivos JSON',
-              accept: { 'application/json': ['.json'] },
-            }],
-          });
-          
-          // Crear un stream de escritura
-          const writable = await handle.createWritable();
-          await writable.write(blob);
-          await writable.close();
-        } catch (err) {
-          // Si el usuario cancela la operación o el navegador no soporta la API
-          this.descargarArchivoAlternativo(blob, 'grafo-dijkstra.json');
-        }
-      } else {
-        // Método alternativo para navegadores que no soportan la API
-        this.descargarArchivoAlternativo(blob, 'grafo-dijkstra.json');
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Exportar grafo', label: 'Nombre del archivo (sin extensión)', defaultValue: 'grafo-dijkstra' },
+    });
+    dialogRef.afterClosed().subscribe(async (name) => {
+      if (name !== undefined && name.trim()) {
+        await this.fileTransfer.exportJson(
+          { nodos: this.store.nodos(), conexiones: this.store.conexiones() },
+          name.trim(),
+        );
       }
+    });
+  }
+
+  async importar() {
+    try {
+      const estado = await this.fileTransfer.importJson<{ nodos: unknown[]; conexiones: unknown[] }>();
+      if (!estado.nodos || !estado.conexiones) {
+        throw new Error('El archivo no tiene el formato correcto');
+      }
+      this.store.importFromJSON(estado, this.NODO_RADIO_BASE);
+      this.nodoInicio = null;
+      this.nodoFin = null;
+      this.redibujarCanvas();
+      this.cdr.markForCheck();
     } catch (error) {
-      console.error('Error al exportar:', error);
-      alert('Ocurrió un error al exportar el archivo');
-    }
-  }
-
-  private descargarArchivoAlternativo(blob: Blob, nombreDefault: string) {
-    // Pedir al usuario el nombre del archivo
-    let nombreArchivo = prompt('Ingrese el nombre del archivo:', nombreDefault) || nombreDefault;
-    
-    // Asegurarse de que tenga la extensión .json
-    if (!nombreArchivo.endsWith('.json')) {
-      nombreArchivo = nombreArchivo + '.json';
-    }
-    
-    // Descargar usando el método tradicional
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombreArchivo;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-  }
-
-  seleccionarArchivo() {
-    this.fileInput.nativeElement.click();
-  }
-
-  onFileSelected(event: Event) {
-    const fileInput = event.target as HTMLInputElement;
-    const file = fileInput.files?.[0];
-    
-    if (file) {
-      const reader = new FileReader();
-      
-      reader.onload = (e) => {
-        try {
-          const estado = JSON.parse(e.target?.result as string);
-          
-          if (!estado.nodos || !estado.conexiones) {
-            throw new Error('El archivo no tiene el formato correcto');
-          }
-          
-          this.store.importFromJSON(estado, this.NODO_RADIO_BASE);
-          this.nodoInicio = null;
-          this.nodoFin = null;
-          this.redibujarCanvas();
-          this.cdr.markForCheck();
-          
-        } catch (error) {
-          console.error('Error al cargar el archivo:', error);
-          alert('Error al cargar el archivo: ' + (error instanceof Error ? error.message : 'Formato inválido'));
-        } finally {
-          fileInput.value = '';
-        }
-      };
-      
-      reader.onerror = () => {
-        alert('Error al leer el archivo');
-        fileInput.value = '';
-      };
-      
-      reader.readAsText(file);
+      console.error('Error al importar:', error);
+      this.snackBar.open('Error al importar: ' + (error instanceof Error ? error.message : 'Formato inválido'), 'Cerrar', { duration: 4000 });
     }
   }
 
@@ -302,12 +233,17 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
         (n) => puntoEnNodo(x, y, n.x, n.y, n.radio)
       );
       if (nodo) {
-        const nuevoNombre = prompt('Ingrese el nuevo nombre para el nodo:', nodo.nombre);
-        if (nuevoNombre !== null && nuevoNombre.trim() !== '') {
-          nodo.nombre = nuevoNombre.trim();
-          this.redibujarCanvas();
-          this.store.saveSnapshot();
-        }
+        const dialogRef = this.dialog.open(InputDialogComponent, {
+          width: '300px',
+          data: { title: 'Editar nodo', label: 'Nombre del nodo', defaultValue: nodo.nombre },
+        });
+        dialogRef.afterClosed().subscribe(nuevoNombre => {
+          if (nuevoNombre !== undefined && nuevoNombre.trim() !== '') {
+            nodo.nombre = nuevoNombre.trim();
+            this.redibujarCanvas();
+            this.store.saveSnapshot();
+          }
+        });
         return;
       }
 
@@ -332,12 +268,17 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
           const midY = (startY + endY) / 2 - offsetX * 0.6;
           // Si el doble clic está cerca del peso
           if (Math.abs(x - midX) < 15 && Math.abs(y - midY) < 15) {
-            const nuevoPeso = prompt('Ingrese el nuevo peso para la conexión:', String(conexion.peso));
-            if (nuevoPeso !== null && !isNaN(Number(nuevoPeso))) {
-              conexion.peso = Number(nuevoPeso);
-              this.redibujarCanvas();
-              this.store.saveSnapshot();
-            }
+            const dialogRef = this.dialog.open(InputDialogComponent, {
+              width: '300px',
+              data: { title: 'Editar peso', label: 'Peso de la conexión', defaultValue: String(conexion.peso) },
+            });
+            dialogRef.afterClosed().subscribe(nuevoPeso => {
+              if (nuevoPeso !== undefined && !isNaN(Number(nuevoPeso))) {
+                conexion.peso = Number(nuevoPeso);
+                this.redibujarCanvas();
+                this.store.saveSnapshot();
+              }
+            });
             return;
           }
         }
@@ -345,7 +286,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
 
       // Si no es sobre nodo ni peso, crear nodo nuevo (comportamiento original)
       const nombreNodo = String.fromCharCode(64 + this.store.contador() + 1);
-      this.store.addNodoAt(x, y, this.NODO_RADIO_BASE, '#2196f3', nombreNodo);
+      this.store.addNodoAt(x, y, this.NODO_RADIO_BASE, CANVAS_COLORS.node, nombreNodo);
       this.dibujarNodo(ctx);
       this.cdr.detectChanges();
     }
@@ -379,14 +320,14 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     }
 
     if (!result.ready && result.desde !== 0 && result.desde === result.hasta) {
-      alert('No se puede conectar un nodo consigo mismo');
+      this.snackBar.open('No se puede conectar un nodo consigo mismo', 'Cerrar', { duration: 3000 });
       this.limpiarSeleccion();
       this.dibujarNodo(ctx);
       return;
     }
 
     if (!result.ready && result.desde !== 0) {
-      alert('Ya existe una conexión en esta dirección');
+      this.snackBar.open('Ya existe una conexión en esta dirección', 'Cerrar', { duration: 3000 });
       this.limpiarSeleccion();
       this.dibujarNodo(ctx);
       return;
@@ -420,7 +361,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     this.store.primerNodoSeleccionado.set(null);
     this.store.segundoNodoSeleccionado.set(null);
     this.store.nodos().forEach(nodo => nodo.selected = false);
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
     }
@@ -430,16 +371,16 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     this.renderer.clearAndFill(ctx, ctx.canvas, this.colorFondo);
     this.renderer.drawConnections(ctx, this.store.conexiones(), this.store.nodos(), 'offset');
     this.renderer.drawNodes(ctx, this.store.nodos(), (nodo) =>
-      nodo.selected ? '#ff9800' :
-      nodo.contador === this.nodoInicio ? '#4caf50' :
-      nodo.contador === this.nodoFin ? '#f44336' :
+      nodo.selected ? CANVAS_COLORS.nodeSelected :
+      nodo.contador === this.nodoInicio ? CANVAS_COLORS.nodeStart :
+      nodo.contador === this.nodoFin ? CANVAS_COLORS.nodeEnd :
       nodo.color
     );
   }
 
   ejecutarDijkstra(modo: 'min' | 'max' = 'min'): void {
     if (this.nodoInicio === null || this.nodoFin === null) {
-      alert('Por favor, seleccione un nodo de inicio y un nodo de fin');
+      this.snackBar.open('Por favor, seleccione un nodo de inicio y un nodo de fin', 'Cerrar', { duration: 3000 });
       return;
     }
 
@@ -525,7 +466,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     }
 
     // Dibujar camino encontrado
-    const ctx = this.canvas.nativeElement.getContext('2d');
+    const ctx = this.canvas().nativeElement.getContext('2d');
     if (ctx) {
       this.dibujarNodo(ctx);
 
@@ -566,7 +507,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
           ctx.beginPath();
           ctx.moveTo(startX, startY);
           ctx.lineTo(endX, endY);
-          ctx.strokeStyle = modo === 'min' ? '#00ff00' : '#ff0000';
+          ctx.strokeStyle = modo === 'min' ? CANVAS_COLORS.edgeMin : CANVAS_COLORS.edgeMax;
           ctx.lineWidth = 3;
           ctx.stroke();
 
@@ -574,7 +515,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
             const distanciaFlecha = hasta.radio + 2;
             const arrowX = endX - distanciaFlecha * Math.cos(angle);
             const arrowY = endY - distanciaFlecha * Math.sin(angle);
-            drawArrowhead(ctx, arrowX, arrowY, angle, 20, Math.PI / 6, modo === 'min' ? '#00ff00' : '#ff0000');
+            drawArrowhead(ctx, arrowX, arrowY, angle, 20, Math.PI / 6, modo === 'min' ? CANVAS_COLORS.edgeMin : CANVAS_COLORS.edgeMax);
           }
         }
       }
@@ -588,7 +529,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     if (nodoSeleccionado) {
       this.nodoInicio = nodoSeleccionado.contador;
       this.modes['selectStart'] = false;
-      const ctx = this.canvas.nativeElement.getContext('2d');
+      const ctx = this.canvas().nativeElement.getContext('2d');
       if (ctx) {
         this.dibujarNodo(ctx);
       }
@@ -602,7 +543,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     if (nodoSeleccionado) {
       this.nodoFin = nodoSeleccionado.contador;
       this.modes['selectEnd'] = false;
-      const ctx = this.canvas.nativeElement.getContext('2d');
+      const ctx = this.canvas().nativeElement.getContext('2d');
       if (ctx) {
         this.dibujarNodo(ctx);
       }
@@ -624,7 +565,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   redibujarCanvas() {
-    const ctx = clearCanvas(this.canvas.nativeElement, this.colorFondo);
+    const ctx = clearCanvas(this.canvas().nativeElement, this.colorFondo);
     if (!ctx) return;
     this.dibujarNodo(ctx);
     this.cdr.detectChanges();
@@ -643,7 +584,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         if (result.peso < 0) {
-          alert('El peso no puede ser negativo');
+          this.snackBar.open('El peso no puede ser negativo', 'Cerrar', { duration: 3000 });
           this.limpiarSeleccion();
           return;
         }
@@ -652,7 +593,7 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
 
         if (result.bidireccional && result.pesoInverso !== undefined) {
           if (result.pesoInverso < 0) {
-            alert('El peso inverso no puede ser negativo');
+            this.snackBar.open('El peso inverso no puede ser negativo', 'Cerrar', { duration: 3000 });
             this.limpiarSeleccion();
             return;
           }
@@ -669,22 +610,31 @@ export default class DijkstraComponent implements OnInit, AfterViewInit, OnDestr
 
   // Editar el nombre de un nodo seleccionado desde el menú contextual
   editarNombreNodo(nodo: any) {
-    const nuevoNombre = prompt('Ingrese el nuevo nombre para el nodo:', nodo.nombre);
-    if (nuevoNombre !== null && nuevoNombre.trim() !== '') {
-      nodo.nombre = nuevoNombre.trim();
-      this.redibujarCanvas();
-      this.store.saveSnapshot();
-    }
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Editar nodo', label: 'Nombre del nodo', defaultValue: nodo.nombre },
+    });
+    dialogRef.afterClosed().subscribe(nuevoNombre => {
+      if (nuevoNombre !== undefined && nuevoNombre.trim() !== '') {
+        nodo.nombre = nuevoNombre.trim();
+        this.redibujarCanvas();
+        this.store.saveSnapshot();
+      }
+    });
   }
 
-  // Editar el peso de una conexión seleccionada desde el menú contextual
   editarPesoConexion(conexion: any) {
-    const nuevoPeso = prompt('Ingrese el nuevo peso para la conexión:', String(conexion.peso));
-    if (nuevoPeso !== null && !isNaN(Number(nuevoPeso))) {
-      conexion.peso = Number(nuevoPeso);
-      this.redibujarCanvas();
-      this.store.saveSnapshot();
-    }
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Editar peso', label: 'Peso de la conexión', defaultValue: String(conexion.peso) },
+    });
+    dialogRef.afterClosed().subscribe(nuevoPeso => {
+      if (nuevoPeso !== undefined && !isNaN(Number(nuevoPeso))) {
+        conexion.peso = Number(nuevoPeso);
+        this.redibujarCanvas();
+        this.store.saveSnapshot();
+      }
+    });
   }
 
   // Devuelve true si el modo está activo (para usar en la clase del botón)

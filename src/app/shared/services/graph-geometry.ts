@@ -85,9 +85,11 @@ export function calcularPuntoMedio(
   };
 }
 
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
+
 export function clearCanvas(
   canvas: HTMLCanvasElement,
-  colorFondo: string = '#ffffff',
+  colorFondo: string = CANVAS_COLORS.background,
 ): CanvasRenderingContext2D | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -104,7 +106,7 @@ export function drawArrowhead(
   angle: number,
   length: number = 20,
   headAngle: number = Math.PI / 6,
-  color: string = '#666',
+  color: string = CANVAS_COLORS.edge,
 ): void {
   ctx.beginPath();
   ctx.moveTo(x, y);

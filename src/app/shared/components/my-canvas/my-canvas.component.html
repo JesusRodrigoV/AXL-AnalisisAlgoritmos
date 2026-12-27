@@ -1,10 +1,8 @@
-<app-button-bar
-  (modeToggled)="onModeToggled($event)"
+<app-button-bar (modeToggled)="onModeToggled($event)"
   (exportar)="exportar()"
-  (importar)="seleccionarArchivo()"
+  (importar)="importar()"
   (limpiar)="limpiarCanvas()"
->
-</app-button-bar>
+ />
 
 <div class="container">
   <div class="canvas-container" #canvasContainer>
@@ -21,13 +19,6 @@
     </canvas>
   </div>
 </div>
-
-<input
-  type="file"
-  id="fileInput"
-  (change)="onFileSelected($event)"
-  style="display: none"
-/>
 <!-- Menú contextual general -->
 <div
   class="menu-trigger"

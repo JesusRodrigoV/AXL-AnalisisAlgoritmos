@@ -1,11 +1,5 @@
 
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  ViewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -15,8 +9,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatSelectModule } from '@angular/material/select';
 import { HelpContent } from '@app/models/Help.model';
+import { CANVAS_COLORS } from '@app/shared/tokens/canvas-colors';
 import { HelpButtonComponent } from '@app/shared/components/help-button';
-import { MatSidenavModule } from '@angular/material/sidenav';
+import { PageLayoutComponent } from '@app/shared/components/page-layout';
+import { FileTransferService } from '@app/services/file-transfer';
+import { InputDialogComponent } from '@app/shared/components/input-dialog';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 interface Edge {
   source: number;
@@ -36,7 +35,7 @@ interface Edge {
     MatInputModule,
     MatOptionModule,
     MatSelectModule,
-    MatSidenavModule
+    PageLayoutComponent
 ],
   templateUrl: './kruskal.component.html',
   styleUrl: './kruskal.component.scss',
@@ -44,6 +43,11 @@ interface Edge {
   standalone: true,
 })
 export default class KruskalComponent {
+  private cdr = inject(ChangeDetectorRef);
+  private fileTransfer = inject(FileTransferService);
+  private dialog = inject(MatDialog);
+  private snackBar = inject(MatSnackBar);
+
   helpContent: HelpContent = {
     title: 'Algoritmo de Kruskal',
     description:
@@ -92,7 +96,6 @@ export default class KruskalComponent {
   vertices: number = 0;
   edges: Edge[] = [];
   mst: Edge[] = [];
-  @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
 
   newSource: number | null = null;
   newDestination: number | null = null;
@@ -101,15 +104,12 @@ export default class KruskalComponent {
 
   private parent: number[] = [];
 
-  @ViewChild('graphCanvas', { static: true })
-  canvasRef!: ElementRef<HTMLCanvasElement>;
+  readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('graphCanvas');
 
   private ctx!: CanvasRenderingContext2D;
 
-  constructor(private cdr: ChangeDetectorRef) {}
-
   ngAfterViewInit() {
-    const canvas = this.canvasRef.nativeElement;
+    const canvas = this.canvasRef().nativeElement;
     this.ctx = canvas.getContext('2d')!;
     this.drawGraph();
   }
@@ -211,7 +211,7 @@ export default class KruskalComponent {
       // Dibuja nodo
       this.ctx.beginPath();
       this.ctx.arc(x, y, 20, 0, 2 * Math.PI);
-      this.ctx.fillStyle = '#ADD8E6'; // azul claro
+      this.ctx.fillStyle = CANVAS_COLORS.mstHighlight;
       this.ctx.fill();
       this.ctx.stroke();
 
@@ -267,58 +267,35 @@ export default class KruskalComponent {
     this.cdr.markForCheck();
   }
 
-  public exportData(): void {
-    const data = {
-      vertices: this.vertices,
-      edges: this.edges,
-      mode: this.mode,
-    };
-
-    const fileName =
-      prompt('Ingresa el nombre del archivo (sin extensión):', 'grafo') ||
-      'grafo';
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
+  public async exportData(): Promise<void> {
+    const dialogRef = this.dialog.open(InputDialogComponent, {
+      width: '300px',
+      data: { title: 'Exportar grafo', label: 'Nombre del archivo (sin extensión)', defaultValue: 'grafo-kruskal' },
     });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${fileName}.json`;
-    a.click();
-
-    URL.revokeObjectURL(url);
-  }
-
-  public triggerFileInput(): void {
-    this.fileInputRef.nativeElement.click();
-  }
-
-  public importData(event: Event): void {
-    const input = event.target as HTMLInputElement;
-
-    if (!input.files || input.files.length === 0) return;
-
-    const file = input.files[0];
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      try {
-        const json = JSON.parse(reader.result as string);
-        if (typeof json.vertices === 'number' && Array.isArray(json.edges)) {
-          this.vertices = json.vertices;
-          this.edges = json.edges;
-          this.mst = [];
-          this.drawGraph();
-          this.cdr.markForCheck();
-        } else {
-          alert('Archivo inválido: estructura incorrecta.');
-        }
-      } catch (error) {
-        alert('Error al leer el archivo JSON.');
+    dialogRef.afterClosed().subscribe(async (name) => {
+      if (name !== undefined && name.trim()) {
+        await this.fileTransfer.exportJson(
+          { vertices: this.vertices, edges: this.edges, mode: this.mode },
+          name.trim(),
+        );
       }
-    };
+    });
+  }
 
-    reader.readAsText(file);
+  public async importData(): Promise<void> {
+    try {
+      const json = await this.fileTransfer.importJson<{ vertices: number; edges: Edge[] }>();
+      if (typeof json.vertices === 'number' && Array.isArray(json.edges)) {
+        this.vertices = json.vertices;
+        this.edges = json.edges;
+        this.mst = [];
+        this.drawGraph();
+        this.cdr.markForCheck();
+      } else {
+        this.snackBar.open('Archivo inválido: estructura incorrecta.', 'Cerrar', { duration: 4000 });
+      }
+    } catch (error) {
+      this.snackBar.open('Error al leer el archivo JSON.', 'Cerrar', { duration: 4000 });
+    }
   }
 }
